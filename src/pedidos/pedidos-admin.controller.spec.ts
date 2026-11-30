@@ -10,6 +10,8 @@ describe('PedidosAdminController', () => {
     aceitarPedido: vi.fn(),
     recusarPedido: vi.fn(),
     avancarPedido: vi.fn(),
+    concluirPedido: vi.fn(),
+    cancelarPedido: vi.fn(),
   };
   const controller = new PedidosAdminController(service as never);
 
@@ -58,6 +60,23 @@ describe('PedidosAdminController', () => {
 
     await expect(controller.avancar('pedido-1')).resolves.toBe(acao);
     expect(service.avancarPedido).toHaveBeenCalledWith('pedido-1');
+  });
+
+  it('delega a conclusão pelo id', async () => {
+    const acao = { id: 'pedido-1', status: 'concluido' };
+    service.concluirPedido.mockResolvedValue(acao);
+
+    await expect(controller.concluir('pedido-1')).resolves.toBe(acao);
+    expect(service.concluirPedido).toHaveBeenCalledWith('pedido-1');
+  });
+
+  it('delega o cancelamento com motivo e confirmação', async () => {
+    const body = { motivo: 'Solicitação da cliente', confirmado: true };
+    const acao = { id: 'pedido-1', status: 'cancelado', mensagemWhatsApp: 'Pedido cancelado' };
+    service.cancelarPedido.mockResolvedValue(acao);
+
+    await expect(controller.cancelar('pedido-1', body)).resolves.toBe(acao);
+    expect(service.cancelarPedido).toHaveBeenCalledWith('pedido-1', body);
   });
 
   it('exige JWT e AdminGuard', () => {

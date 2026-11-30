@@ -245,6 +245,11 @@ export class RecusarPedidoDto {
   motivo!: string;
 }
 
+export class CancelarPedidoDto extends RecusarPedidoDto {
+  @ApiProperty({ type: Boolean, enum: [true], description: 'Confirmação explícita do cancelamento' })
+  confirmado!: boolean;
+}
+
 export class PedidoAcaoDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ enum: StatusPedido }) status!: StatusPedido;
@@ -252,4 +257,9 @@ export class PedidoAcaoDto {
   @ApiProperty({ type: Number, nullable: true }) valor_parcela_1!: number | null;
   @ApiProperty({ type: Number, nullable: true }) valor_parcela_2!: number | null;
   @ApiProperty({ type: String, nullable: true }) motivo_recusa_cancelamento!: string | null;
+}
+
+export class PedidoCanceladoDto extends PedidoAcaoDto {
+  @ApiProperty({ description: 'Texto para a gestora comunicar o cancelamento pelo WhatsApp' })
+  mensagemWhatsApp!: string;
 }

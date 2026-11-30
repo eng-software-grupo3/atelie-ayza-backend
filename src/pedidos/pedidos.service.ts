@@ -30,7 +30,9 @@ import {
   type PedidoValidado,
 } from './pedido-validacao.js';
 import type {
+  CancelarPedidoDto,
   PedidoAcaoDto,
+  PedidoCanceladoDto,
   PedidoDetalheDto,
   PedidoGestaoDetalheDto,
   PedidoGestaoPaginaDto,
@@ -73,11 +75,30 @@ const PROXIMO_STATUS: Partial<Record<StatusPedido, StatusPedido>> = {
   [StatusPedido.ESPERANDO_2_PAG]: StatusPedido.ENVIADO,
 };
 
+const IMPEDIMENTOS_CANCELAMENTO: Record<StatusPedido, string | null> = {
+  [StatusPedido.EM_ANALISE]: 'O pedido ainda está em análise. Use a recusa para encerrar a análise.',
+  [StatusPedido.RECUSADO]: 'O pedido já foi recusado.',
+  [StatusPedido.ESPERANDO_1_PAG]: null,
+  [StatusPedido.EM_PRODUCAO]: null,
+  [StatusPedido.ESPERANDO_2_PAG]: null,
+  [StatusPedido.ENVIADO]: 'O pedido já foi enviado.',
+  [StatusPedido.CONCLUIDO]: 'O pedido já foi concluído.',
+  [StatusPedido.CANCELADO]: 'O pedido já foi cancelado.',
+};
+
 function conflito(code: string, message: string, extra: object = {}): ConflictException {
   return new ConflictException({ statusCode: 409, error: 'Conflict', code, message, ...extra });
 }
 
-function acaoPedido(pedido: Pedido): PedidoAcaoDto {
+function validarMotivo(valor: unknown): string {
+  const motivo = typeof valor === 'string' ? valor.trim() : '';
+  if (!motivo || motivo.length > 500) {
+    throw new BadRequestException('motivo obrigatório (máximo 500 caracteres)');
+  }
+  return motivo;
+}
+
+function acaoPedido(pedido: Pedido) {
   return {
     id: pedido.id,
     status: pedido.status,
@@ -402,10 +423,7 @@ export class PedidosService {
   }
 
   async recusarPedido(id: string, corpo: RecusarPedidoDto): Promise<PedidoAcaoDto> {
-    const motivo = typeof corpo?.motivo === 'string' ? corpo.motivo.trim() : '';
-    if (!motivo || motivo.length > 500) {
-      throw new BadRequestException('motivo obrigatório (máximo 500 caracteres)');
-    }
+    const motivo = validarMotivo(corpo?.motivo);
 
     return this.dataSource.transaction(async (manager) => {
       const pedido = await manager.findOne(Pedido, {
@@ -440,20 +458,69 @@ export class PedidosService {
         throw conflito('transicao_invalida', 'O pedido não pode avançar a partir do status atual');
       }
 
-      const { affected } = await manager.update(Pedido, { id, status: pedido.status }, { status });
-      if (affected !== 1) {
-        throw conflito('transicao_invalida', 'O status do pedido mudou. Consulte o pedido antes de tentar novamente');
-      }
-
-      await manager.insert(HistoricoStatus, {
-        pedido: { id },
-        status,
-        motivo: null,
-        dataMudanca: () => 'clock_timestamp()',
-      });
-      pedido.status = status;
+      await this.alterarStatus(manager, pedido, status);
       return acaoPedido(pedido);
     });
+  }
+
+  async concluirPedido(id: string): Promise<PedidoAcaoDto> {
+    return this.dataSource.transaction(async (manager) => {
+      const pedido = await manager.findOneBy(Pedido, { id });
+      if (!pedido) throw new NotFoundException('Pedido não encontrado');
+      if (pedido.status !== StatusPedido.ENVIADO) {
+        throw conflito('transicao_invalida', 'Só pedidos enviados podem ser concluídos', {
+          status_atual: pedido.status,
+        });
+      }
+
+      await this.alterarStatus(manager, pedido, StatusPedido.CONCLUIDO);
+      return acaoPedido(pedido);
+    });
+  }
+
+  async cancelarPedido(id: string, corpo: CancelarPedidoDto): Promise<PedidoCanceladoDto> {
+    const motivo = validarMotivo(corpo?.motivo);
+    if (corpo?.confirmado !== true) {
+      throw new BadRequestException('Confirmação obrigatória para cancelar o pedido');
+    }
+
+    return this.dataSource.transaction(async (manager) => {
+      const pedido = await manager.findOneBy(Pedido, { id });
+      if (!pedido) throw new NotFoundException('Pedido não encontrado');
+
+      const impedimento = IMPEDIMENTOS_CANCELAMENTO[pedido.status];
+      if (impedimento !== null) {
+        throw conflito('transicao_invalida', impedimento, { status_atual: pedido.status });
+      }
+
+      await this.alterarStatus(manager, pedido, StatusPedido.CANCELADO, motivo);
+      return {
+        ...acaoPedido(pedido),
+        mensagemWhatsApp: `Olá! O pedido nº ${pedido.numPedido} foi cancelado. Motivo: ${motivo}`,
+      };
+    });
+  }
+
+  private async alterarStatus(
+    manager: EntityManager,
+    pedido: Pedido,
+    status: StatusPedido,
+    motivo: string | null = null,
+  ): Promise<void> {
+    const id = pedido.id;
+    const alteracoes = motivo === null ? { status } : { status, motivoRecusaCancelamento: motivo };
+    const { affected } = await manager.update(Pedido, { id, status: pedido.status }, alteracoes);
+    if (affected !== 1) {
+      throw conflito('transicao_invalida', 'O status do pedido mudou. Consulte o pedido antes de tentar novamente');
+    }
+
+    await manager.insert(HistoricoStatus, {
+      pedido: { id },
+      status,
+      motivo,
+      dataMudanca: () => 'clock_timestamp()',
+    });
+    Object.assign(pedido, alteracoes);
   }
 
   private cents(valor: number): number {

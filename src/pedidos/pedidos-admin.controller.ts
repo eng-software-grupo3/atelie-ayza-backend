@@ -12,9 +12,11 @@ import {
 import { AdminGuard, JwtAuthGuard } from '../auth/auth.guards.js';
 import { StatusPedido } from './entities/enums.js';
 import {
+  CancelarPedidoDto,
   PedidoGestaoDetalheDto,
   PedidoGestaoPaginaDto,
   PedidoAcaoDto,
+  PedidoCanceladoDto,
   RecusarPedidoDto,
 } from './pedidos.dto.js';
 import { PedidosService } from './pedidos.service.js';
@@ -82,5 +84,28 @@ export class PedidosAdminController {
   @ApiResponse({ status: 409, description: 'Transição inválida ou status alterado por outra solicitação' })
   avancar(@Param('id', new ParseUUIDPipe()) id: string) {
     return this.service.avancarPedido(id);
+  }
+
+  @Post(':id/concluir')
+  @HttpCode(HttpStatus.OK)
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiOkResponse({ type: PedidoAcaoDto })
+  @ApiResponse({ status: 400, description: 'UUID inválido' })
+  @ApiResponse({ status: 404, description: 'Pedido não encontrado' })
+  @ApiResponse({ status: 409, description: 'Pedido fora do status enviado ou status alterado por outra solicitação' })
+  concluir(@Param('id', new ParseUUIDPipe()) id: string) {
+    return this.service.concluirPedido(id);
+  }
+
+  @Post(':id/cancelar')
+  @HttpCode(HttpStatus.OK)
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiBody({ type: CancelarPedidoDto })
+  @ApiOkResponse({ type: PedidoCanceladoDto })
+  @ApiResponse({ status: 400, description: 'UUID, motivo ou confirmação inválidos' })
+  @ApiResponse({ status: 404, description: 'Pedido não encontrado' })
+  @ApiResponse({ status: 409, description: 'O status atual impede o cancelamento ou foi alterado por outra solicitação' })
+  cancelar(@Param('id', new ParseUUIDPipe()) id: string, @Body() body: CancelarPedidoDto) {
+    return this.service.cancelarPedido(id, body);
   }
 }
