@@ -67,8 +67,25 @@ export type PedidoCriado = {
   conjuntos: Array<{ id: string; preco: number }>;
 };
 
+const PROXIMO_STATUS: Partial<Record<StatusPedido, StatusPedido>> = {
+  [StatusPedido.ESPERANDO_1_PAG]: StatusPedido.EM_PRODUCAO,
+  [StatusPedido.EM_PRODUCAO]: StatusPedido.ESPERANDO_2_PAG,
+  [StatusPedido.ESPERANDO_2_PAG]: StatusPedido.ENVIADO,
+};
+
 function conflito(code: string, message: string, extra: object = {}): ConflictException {
   return new ConflictException({ statusCode: 409, error: 'Conflict', code, message, ...extra });
+}
+
+function acaoPedido(pedido: Pedido): PedidoAcaoDto {
+  return {
+    id: pedido.id,
+    status: pedido.status,
+    preco_final: pedido.precoFinal,
+    valor_parcela_1: pedido.valorParcela1,
+    valor_parcela_2: pedido.valorParcela2,
+    motivo_recusa_cancelamento: pedido.motivoRecusaCancelamento,
+  };
 }
 
 @Injectable()
@@ -380,14 +397,7 @@ export class PedidosService {
         motivo: null,
       });
 
-      return {
-        id: pedido.id,
-        status: pedido.status,
-        preco_final: pedido.precoFinal,
-        valor_parcela_1: pedido.valorParcela1,
-        valor_parcela_2: pedido.valorParcela2,
-        motivo_recusa_cancelamento: pedido.motivoRecusaCancelamento,
-      };
+      return acaoPedido(pedido);
     });
   }
 
@@ -416,14 +426,33 @@ export class PedidosService {
         motivo,
       });
 
-      return {
-        id: pedido.id,
-        status: pedido.status,
-        preco_final: pedido.precoFinal,
-        valor_parcela_1: pedido.valorParcela1,
-        valor_parcela_2: pedido.valorParcela2,
-        motivo_recusa_cancelamento: pedido.motivoRecusaCancelamento,
-      };
+      return acaoPedido(pedido);
+    });
+  }
+
+  async avancarPedido(id: string): Promise<PedidoAcaoDto> {
+    return this.dataSource.transaction(async (manager) => {
+      const pedido = await manager.findOneBy(Pedido, { id });
+      if (!pedido) throw new NotFoundException('Pedido não encontrado');
+
+      const status = PROXIMO_STATUS[pedido.status];
+      if (!status) {
+        throw conflito('transicao_invalida', 'O pedido não pode avançar a partir do status atual');
+      }
+
+      const { affected } = await manager.update(Pedido, { id, status: pedido.status }, { status });
+      if (affected !== 1) {
+        throw conflito('transicao_invalida', 'O status do pedido mudou. Consulte o pedido antes de tentar novamente');
+      }
+
+      await manager.insert(HistoricoStatus, {
+        pedido: { id },
+        status,
+        motivo: null,
+        dataMudanca: () => 'clock_timestamp()',
+      });
+      pedido.status = status;
+      return acaoPedido(pedido);
     });
   }
 

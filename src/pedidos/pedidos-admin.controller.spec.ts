@@ -9,6 +9,7 @@ describe('PedidosAdminController', () => {
     obterDetalheGestao: vi.fn(),
     aceitarPedido: vi.fn(),
     recusarPedido: vi.fn(),
+    avancarPedido: vi.fn(),
   };
   const controller = new PedidosAdminController(service as never);
 
@@ -49,6 +50,14 @@ describe('PedidosAdminController', () => {
 
     await expect(controller.recusar('pedido-1', body)).resolves.toBe(acao);
     expect(service.recusarPedido).toHaveBeenCalledWith('pedido-1', body);
+  });
+
+  it('delega o avanço de status pelo id', async () => {
+    const acao = { id: 'pedido-1', status: 'em_producao' };
+    service.avancarPedido.mockResolvedValue(acao);
+
+    await expect(controller.avancar('pedido-1')).resolves.toBe(acao);
+    expect(service.avancarPedido).toHaveBeenCalledWith('pedido-1');
   });
 
   it('exige JWT e AdminGuard', () => {

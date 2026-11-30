@@ -1,5 +1,8 @@
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
+import { StatusPedido } from './entities/enums.js';
+import { HistoricoStatus } from './entities/historico-status.entity.js';
+import { Pedido } from './entities/pedido.entity.js';
 import { PedidosService } from './pedidos.service.js';
 
 const cliente = { id: 'cliente-1' };
@@ -451,5 +454,86 @@ describe('PedidosService consultas do cliente', () => {
     await expect(service.aceitarPedido('pedido-1'))
       .rejects.toThrow('falha no estoque');
     expect(manager.save).not.toHaveBeenCalled();
+  });
+});
+
+describe('PedidosService avanço de status', () => {
+  const id = 'pedido-1';
+
+  function prepararAvanco(status: StatusPedido | null, linhasAfetadas = 1) {
+    const pedido = status === null ? null : {
+      id,
+      status,
+      precoFinal: 110.01,
+      valorParcela1: 55,
+      valorParcela2: 55.01,
+      motivoRecusaCancelamento: null,
+    };
+    const manager = {
+      findOneBy: vi.fn().mockResolvedValue(pedido),
+      update: vi.fn().mockResolvedValue({ affected: linhasAfetadas }),
+      insert: vi.fn(),
+    };
+    const repository = { find: vi.fn(), findOne: vi.fn() };
+    const { service } = serviceWithRepository(repository, { manager });
+    return { service, manager };
+  }
+
+  it.each([
+    [StatusPedido.ESPERANDO_1_PAG, StatusPedido.EM_PRODUCAO],
+    [StatusPedido.EM_PRODUCAO, StatusPedido.ESPERANDO_2_PAG],
+    [StatusPedido.ESPERANDO_2_PAG, StatusPedido.ENVIADO],
+  ])('avança de %s para %s e registra a mudança', async (de, para) => {
+    const { service, manager } = prepararAvanco(de);
+
+    await expect(service.avancarPedido(id)).resolves.toEqual({
+      id,
+      status: para,
+      preco_final: 110.01,
+      valor_parcela_1: 55,
+      valor_parcela_2: 55.01,
+      motivo_recusa_cancelamento: null,
+    });
+    expect(manager.findOneBy).toHaveBeenCalledWith(Pedido, { id });
+    expect(manager.update).toHaveBeenCalledWith(Pedido, { id, status: de }, { status: para });
+    expect(manager.insert).toHaveBeenCalledExactlyOnceWith(HistoricoStatus, {
+      pedido: { id },
+      status: para,
+      motivo: null,
+      dataMudanca: expect.any(Function),
+    });
+  });
+
+  it.each([
+    StatusPedido.EM_ANALISE,
+    StatusPedido.RECUSADO,
+    StatusPedido.ENVIADO,
+    StatusPedido.CONCLUIDO,
+    StatusPedido.CANCELADO,
+  ])('rejeita avanço a partir de %s sem gravar alterações', async (status) => {
+    const { service, manager } = prepararAvanco(status);
+
+    await expect(service.avancarPedido(id)).rejects.toMatchObject({
+      response: { code: 'transicao_invalida' },
+    });
+    expect(manager.update).not.toHaveBeenCalled();
+    expect(manager.insert).not.toHaveBeenCalled();
+  });
+
+  it('retorna 404 para pedido inexistente', async () => {
+    const { service, manager } = prepararAvanco(null);
+
+    await expect(service.avancarPedido(id)).rejects.toBeInstanceOf(NotFoundException);
+    expect(manager.update).not.toHaveBeenCalled();
+    expect(manager.insert).not.toHaveBeenCalled();
+  });
+
+  it('rejeita a transição quando outra solicitação já mudou o status', async () => {
+    const { service, manager } = prepararAvanco(StatusPedido.ESPERANDO_1_PAG, 0);
+
+    await expect(service.avancarPedido(id)).rejects.toMatchObject({
+      response: { code: 'transicao_invalida' },
+    });
+    expect(manager.insert).not.toHaveBeenCalled();
   });
 });

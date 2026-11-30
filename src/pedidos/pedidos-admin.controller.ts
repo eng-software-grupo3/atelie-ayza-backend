@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiOkResponse,
@@ -71,5 +71,16 @@ export class PedidosAdminController {
   @ApiResponse({ status: 409, description: 'Transição inválida' })
   recusar(@Param('id', new ParseUUIDPipe()) id: string, @Body() body: RecusarPedidoDto) {
     return this.service.recusarPedido(id, body);
+  }
+
+  @Post(':id/avancar')
+  @HttpCode(HttpStatus.OK)
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiOkResponse({ type: PedidoAcaoDto })
+  @ApiResponse({ status: 400, description: 'UUID inválido' })
+  @ApiResponse({ status: 404, description: 'Pedido não encontrado' })
+  @ApiResponse({ status: 409, description: 'Transição inválida ou status alterado por outra solicitação' })
+  avancar(@Param('id', new ParseUUIDPipe()) id: string) {
+    return this.service.avancarPedido(id);
   }
 }
