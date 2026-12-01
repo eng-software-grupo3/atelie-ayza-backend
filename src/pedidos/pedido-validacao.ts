@@ -1,5 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { ModalidadeFrete, Tamanho } from './entities/enums.js';
+import { NOME_FOTO } from './fotos-cliente.service.js';
 
 export const MAX_CONJUNTOS = 6;
 const MAX_ADERECOS_POR_PECA = 30;
@@ -24,6 +25,7 @@ export type PecaValidada = {
 export type ConjuntoValidado = {
   idTecido: string;
   observacao: string | null;
+  fotoCliente: string | null;
   cima: PecaValidada;
   baixo: PecaValidada;
 };
@@ -126,6 +128,13 @@ function endereco(valor: unknown): EnderecoValidado {
   };
 }
 
+// Nome devolvido pelo upload (POST /api/pedidos/fotos): <uuid>.<jpg|png|webp>.
+function fotoCliente(valor: unknown, campo: string): string | null {
+  if (valor === undefined || valor === null || valor === '') return null;
+  if (typeof valor !== 'string' || !NOME_FOTO.test(valor)) invalido(campo);
+  return valor;
+}
+
 function peca(valor: unknown, campo: string): PecaValidada {
   const p = objeto(valor, campo);
   const tamanho = Object.values(Tamanho).find((t) => t === p.tamanho);
@@ -155,6 +164,7 @@ function conjunto(valor: unknown, indice: number): ConjuntoValidado {
   return {
     idTecido: uuid(c.id_tecido, `${campo}.id_tecido`),
     observacao: textoOpcional(c.observacao, `${campo}.observacao`, MAX_OBSERVACAO),
+    fotoCliente: fotoCliente(c.foto_cliente, `${campo}.foto_cliente`),
     cima: peca(c.cima, `${campo}.cima`),
     baixo: peca(c.baixo, `${campo}.baixo`),
   };
