@@ -5,5 +5,6 @@ import { TecidoModule } from './tecido/tecido.module.js';
 
 @Module({
   imports: [ModeloModule, TecidoModule, AderecoModule],
+  exports: [TecidoModule, AderecoModule],
 })
 export class CatalogoModule {}

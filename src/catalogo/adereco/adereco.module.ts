@@ -9,5 +9,6 @@ import { AderecoService } from './adereco.service.js';
   imports: [AuthModule, TypeOrmModule.forFeature([Adereco])],
   controllers: [AderecoController, AderecosPublicController],
   providers: [AderecoService],
+  exports: [AderecoService],
 })
 export class AderecoModule {}
