@@ -1,6 +1,60 @@
+import { BadRequestException } from '@nestjs/common';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { ParteModelo } from '../catalogo/entities/modelo.entity.js';
 import { ModalidadeFrete, StatusPedido, Tamanho } from './entities/enums.js';
+import type { Endereco } from '../pessoas/entities/endereco.entity.js';
+import type { AderecoPeca } from './entities/adereco-peca.entity.js';
+import type { Conjunto } from './entities/conjunto.entity.js';
+import type { HistoricoStatus } from './entities/historico-status.entity.js';
+import type { Pedido } from './entities/pedido.entity.js';
+import type { Peca } from './entities/peca.entity.js';
+import type { Usuario } from '../pessoas/entities/usuario.entity.js';
+
+export type PedidoGestaoQueryInput = {
+  status?: string;
+  pagina?: string;
+  limite?: string;
+  ordem?: string;
+};
+
+export class PedidoGestaoQueryDto {
+  status?: StatusPedido;
+  pagina = 1;
+  limite = 10;
+  ordem: 'ASC' | 'DESC' = 'DESC';
+
+  constructor(query: PedidoGestaoQueryInput = {}) {
+    if (query.status !== undefined && query.status !== '') {
+      const statusInformado = query.status.toLowerCase();
+      if (statusInformado !== 'todos') {
+        const status = Object.values(StatusPedido).find((valor) => valor === statusInformado);
+        if (!status) throw new BadRequestException('status inválido');
+        this.status = status;
+      }
+    }
+
+    if (query.pagina !== undefined && query.pagina !== '') {
+      this.pagina = Number(query.pagina);
+      if (!Number.isInteger(this.pagina) || this.pagina < 1) {
+        throw new BadRequestException('pagina inválida');
+      }
+    }
+
+    if (query.limite !== undefined && query.limite !== '') {
+      this.limite = Number(query.limite);
+      if (!Number.isInteger(this.limite) || this.limite < 1 || this.limite > 100) {
+        throw new BadRequestException('limite inválido');
+      }
+    }
+
+    if (query.ordem !== undefined && query.ordem !== '') {
+      const ordem = query.ordem.toLowerCase();
+      if (ordem === 'asc') this.ordem = 'ASC';
+      else if (ordem === 'desc') this.ordem = 'DESC';
+      else throw new BadRequestException('ordem inválida');
+    }
+  }
+}
 
 export class AderecoAplicadoDto {
   @ApiProperty({ format: 'uuid' })
@@ -25,6 +79,13 @@ export class ConjuntoPedidoDto {
   id_tecido!: string;
   @ApiPropertyOptional({ maxLength: 500 })
   observacao?: string;
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    example: '0f8fad5b-d9cb-469f-a165-70867728950e.jpg',
+    description: 'Nome devolvido por POST /api/pedidos/fotos. Só vale se a foto foi enviada pelo próprio usuário',
+  })
+  foto_cliente?: string | null;
   @ApiProperty({ type: PecaPedidoDto })
   cima!: PecaPedidoDto;
   @ApiProperty({ type: PecaPedidoDto })
@@ -79,8 +140,8 @@ export class PedidoCriadoDto {
   preco_frete!: number;
   @ApiProperty({ type: Number })
   prazo_frete_dias!: number;
-  @ApiProperty({ type: Number })
-  preco_final!: number;
+  @ApiProperty({ type: Number, nullable: true })
+  preco_final!: number | null;
   @ApiProperty({ type: ConjuntoCriadoDto, isArray: true })
   conjuntos!: ConjuntoCriadoDto[];
 }
@@ -118,6 +179,16 @@ export class EnderecoDetalhePedidoDto {
   @ApiProperty() cidade!: string;
   @ApiProperty() estado!: string;
   @ApiProperty() cep!: string;
+
+  constructor(endereco: Endereco) {
+    this.rua = endereco.rua;
+    this.numero = endereco.numero;
+    this.complemento = endereco.complemento;
+    this.bairro = endereco.bairro;
+    this.cidade = endereco.cidade;
+    this.estado = endereco.estado;
+    this.cep = endereco.cep;
+  }
 }
 
 export class AderecoDetalhePedidoDto {
@@ -151,6 +222,12 @@ export class HistoricoPedidoDto {
   @ApiProperty({ enum: StatusPedido }) status!: StatusPedido;
   @ApiProperty({ type: String, format: 'date-time' }) data_mudanca!: Date;
   @ApiProperty({ type: String, nullable: true }) motivo!: string | null;
+
+  constructor(historico: HistoricoStatus) {
+    this.status = historico.status;
+    this.data_mudanca = historico.dataMudanca;
+    this.motivo = historico.motivo;
+  }
 }
 
 export class PedidoDetalheDto extends PedidoListaDto {
@@ -165,6 +242,13 @@ export class PedidoGestaoClienteDto {
   @ApiProperty() nome!: string;
   @ApiProperty({ type: String, nullable: true }) email!: string | null;
   @ApiProperty({ type: String, nullable: true }) foto_url!: string | null;
+
+  constructor(cliente: Usuario) {
+    this.id = cliente.id;
+    this.nome = cliente.nome;
+    this.email = cliente.email;
+    this.foto_url = cliente.fotoUrl;
+  }
 }
 
 export class PedidoGestaoListaDto {
@@ -176,6 +260,17 @@ export class PedidoGestaoListaDto {
   @ApiProperty({ type: Number, nullable: true }) preco_final!: number | null;
   @ApiProperty({ type: Number }) preco_estimado!: number;
   @ApiProperty({ type: PedidoGestaoClienteDto }) cliente!: PedidoGestaoClienteDto;
+
+  constructor(pedido: Pedido) {
+    this.id = pedido.id;
+    this.num_pedido = pedido.numPedido;
+    this.status = pedido.status;
+    this.data_pedido = pedido.dataPedido;
+    this.data_entrega_prevista = pedido.dataEntregaPrevista;
+    this.preco_final = pedido.precoFinal;
+    this.preco_estimado = pedido.precoEstimado;
+    this.cliente = new PedidoGestaoClienteDto(pedido.cliente);
+  }
 }
 
 export class PedidoGestaoPaginaDto {
@@ -184,12 +279,26 @@ export class PedidoGestaoPaginaDto {
   @ApiProperty({ type: Number }) limite!: number;
   @ApiProperty({ type: Number }) total!: number;
   @ApiProperty({ type: Number }) total_paginas!: number;
+
+  constructor(pedidos: Pedido[], pagina: number, limite: number, total: number) {
+    this.dados = pedidos.map((pedido) => new PedidoGestaoListaDto(pedido));
+    this.pagina = pagina;
+    this.limite = limite;
+    this.total = total;
+    this.total_paginas = Math.ceil(total / limite);
+  }
 }
 
 export class FreteDetalhePedidoDto {
   @ApiProperty({ enum: ModalidadeFrete }) modalidade!: ModalidadeFrete;
   @ApiProperty({ type: Number }) preco!: number;
   @ApiProperty({ type: Number }) prazo_dias!: number;
+
+  constructor(pedido: Pedido) {
+    this.modalidade = pedido.modalidadeFrete;
+    this.preco = pedido.precoFrete;
+    this.prazo_dias = pedido.prazoFreteDias;
+  }
 }
 
 export class TecidoDetalhePedidoDto {
@@ -197,6 +306,13 @@ export class TecidoDetalhePedidoDto {
   @ApiProperty() nome!: string;
   @ApiProperty({ type: String, nullable: true }) foto!: string | null;
   @ApiProperty({ type: Number, nullable: true }) largura_cm!: number | null;
+
+  constructor(conjunto: Conjunto) {
+    this.id = conjunto.tecido.id;
+    this.nome = conjunto.tecido.nome;
+    this.foto = conjunto.tecido.foto;
+    this.largura_cm = conjunto.tecido.larguraCm;
+  }
 }
 
 export class ModeloDetalhePedidoDto {
@@ -204,6 +320,13 @@ export class ModeloDetalhePedidoDto {
   @ApiProperty() nome!: string;
   @ApiProperty({ enum: ParteModelo }) parte!: ParteModelo;
   @ApiProperty({ type: String }) svg_url!: string;
+
+  constructor(peca: Peca) {
+    this.id = peca.modelo.id;
+    this.nome = peca.modelo.nome;
+    this.parte = peca.modelo.parte;
+    this.svg_url = peca.modelo.svgUrl;
+  }
 }
 
 export class AderecoGestaoDetalhePedidoDto {
@@ -212,6 +335,14 @@ export class AderecoGestaoDetalhePedidoDto {
   @ApiProperty({ type: String, nullable: true }) foto!: string | null;
   @ApiProperty({ type: Number }) coordenada_x!: number;
   @ApiProperty({ type: Number }) coordenada_y!: number;
+
+  constructor(aplicacao: AderecoPeca) {
+    this.id_adereco = aplicacao.adereco.id;
+    this.nome = aplicacao.adereco.nome;
+    this.foto = aplicacao.adereco.foto;
+    this.coordenada_x = Number(aplicacao.coordenadaX);
+    this.coordenada_y = Number(aplicacao.coordenadaY);
+  }
 }
 
 export class PecaGestaoDetalhePedidoDto {
@@ -219,6 +350,13 @@ export class PecaGestaoDetalhePedidoDto {
   @ApiProperty({ enum: Tamanho }) tamanho!: Tamanho;
   @ApiProperty({ type: ModeloDetalhePedidoDto }) modelo!: ModeloDetalhePedidoDto;
   @ApiProperty({ type: AderecoGestaoDetalhePedidoDto, isArray: true }) aderecos!: AderecoGestaoDetalhePedidoDto[];
+
+  constructor(peca: Peca) {
+    this.id = peca.id;
+    this.tamanho = peca.tamanho;
+    this.modelo = new ModeloDetalhePedidoDto(peca);
+    this.aderecos = peca.adereco.map((aplicacao) => new AderecoGestaoDetalhePedidoDto(aplicacao));
+  }
 }
 
 export class ConjuntoGestaoDetalhePedidoDto {
@@ -229,6 +367,16 @@ export class ConjuntoGestaoDetalhePedidoDto {
   @ApiProperty({ type: String, nullable: true }) foto_cliente!: string | null;
   @ApiProperty({ type: PecaGestaoDetalhePedidoDto }) cima!: PecaGestaoDetalhePedidoDto;
   @ApiProperty({ type: PecaGestaoDetalhePedidoDto }) baixo!: PecaGestaoDetalhePedidoDto;
+
+  constructor(conjunto: Conjunto) {
+    this.id = conjunto.id;
+    this.tecido = new TecidoDetalhePedidoDto(conjunto);
+    this.preco = conjunto.preco;
+    this.observacao = conjunto.observacao;
+    this.foto_cliente = conjunto.fotoCliente;
+    this.cima = new PecaGestaoDetalhePedidoDto(conjunto.pecaCima);
+    this.baixo = new PecaGestaoDetalhePedidoDto(conjunto.pecaBaixo);
+  }
 }
 
 export class PedidoGestaoDetalheDto extends PedidoGestaoListaDto {
@@ -238,6 +386,18 @@ export class PedidoGestaoDetalheDto extends PedidoGestaoListaDto {
   @ApiProperty({ type: ConjuntoGestaoDetalhePedidoDto, isArray: true }) conjuntos!: ConjuntoGestaoDetalhePedidoDto[];
   @ApiProperty({ type: HistoricoPedidoDto, isArray: true }) historico!: HistoricoPedidoDto[];
   @ApiProperty({ type: String, nullable: true }) motivo_recusa_cancelamento!: string | null;
+
+  constructor(pedido: Pedido) {
+    super(pedido);
+    this.telefone = pedido.telefone;
+    this.endereco = new EnderecoDetalhePedidoDto(pedido.endereco);
+    this.frete = new FreteDetalhePedidoDto(pedido);
+    this.conjuntos = pedido.conjuntos.map((conjunto) => new ConjuntoGestaoDetalhePedidoDto(conjunto));
+    this.historico = [...pedido.historico]
+      .sort((a, b) => a.dataMudanca.getTime() - b.dataMudanca.getTime())
+      .map((item) => new HistoricoPedidoDto(item));
+    this.motivo_recusa_cancelamento = pedido.motivoRecusaCancelamento;
+  }
 }
 
 export class RecusarPedidoDto {
