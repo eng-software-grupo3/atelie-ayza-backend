@@ -60,3 +60,6 @@ report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 
 # Arquivos enviados em runtime (gerados localmente pelo seed e pelos uploads)
 /uploads/
+
+# Fotos de clientes (dado pessoal, RNF/LEG-05): nunca no git
+/storage/

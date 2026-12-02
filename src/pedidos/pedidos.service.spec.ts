@@ -74,6 +74,7 @@ type Opcoes = {
   viacep?: object;
   cepErro?: Error;
   cotar?: () => Promise<unknown>;
+  fotoInexistente?: boolean;
 };
 
 function setup(opcoes: Opcoes = {}) {
@@ -115,14 +116,18 @@ function setup(opcoes: Opcoes = {}) {
     }),
   };
   const estoque = { baixarPedido: vi.fn() };
+  const fotos = {
+    caminho: vi.fn(async () => (opcoes.fotoInexistente ? undefined : '/storage/foto.png')),
+  };
   const service = new PedidosService(
     dataSource as never,
     frete as never,
     config as never,
     cep as never,
     estoque as never,
+    fotos as never,
   );
-  return { service, manager, dataSource, frete, cep, salvos };
+  return { service, manager, dataSource, frete, cep, fotos, salvos };
 }
 
 const criar = (service: PedidosService, dados: unknown = corpo()) =>
@@ -137,6 +142,11 @@ async function erroDe(promessa: Promise<unknown>): Promise<unknown> {
   );
 }
 
+const NOME_FOTO = '00000000-0000-4000-8000-0000000000b1.png';
+const comFoto = () => ({
+  ...corpo(),
+  conjuntos: [{ ...corpo().conjuntos[0], foto_cliente: NOME_FOTO }],
+});
 describe('PedidosService.create', () => {
   it('cria o pedido, recalcula os valores e grava tudo na ordem', async () => {
     const { service, salvos, frete } = setup();
@@ -328,5 +338,26 @@ describe('PedidosService.create', () => {
     await expect(criar(service, {})).rejects.toBeInstanceOf(BadRequestException);
     expect(cep.consultar).not.toHaveBeenCalled();
     expect(frete.cotar).not.toHaveBeenCalled();
+  });
+    it('grava o nome da foto no conjunto, se ela foi enviada pelo usuário', async () => {
+    const { service, salvos, fotos } = setup();
+    await criar(service, comFoto());
+    expect(fotos.caminho).toHaveBeenCalledWith(usuario.id, NOME_FOTO);
+    expect(salvos.find((s) => s.entidade === Conjunto)?.dados).toMatchObject({ fotoCliente: NOME_FOTO });
+  });
+
+  it('sem foto, grava o conjunto com fotoCliente nulo e não consulta o disco', async () => {
+    const { service, salvos, fotos } = setup();
+    await criar(service);
+    expect(fotos.caminho).not.toHaveBeenCalled();
+    expect(salvos.find((s) => s.entidade === Conjunto)?.dados).toMatchObject({ fotoCliente: null });
+  });
+
+  it('foto que não está na pasta do usuário devolve 400 sem consultar CEP nem frete', async () => {
+    const { service, cep, frete, dataSource } = setup({ fotoInexistente: true });
+    await expect(criar(service, comFoto())).rejects.toThrow('conjuntos[0].foto_cliente inválido');
+    expect(cep.consultar).not.toHaveBeenCalled();
+    expect(frete.cotar).not.toHaveBeenCalled();
+    expect(dataSource.transaction).not.toHaveBeenCalled();
   });
 });
