@@ -38,6 +38,7 @@ const comCima = (alteracao: object) => comConjunto({ cima: { ...conjunto.cima, .
 const comBaixo = (alteracao: object) => comConjunto({ baixo: { ...conjunto.baixo, ...alteracao } });
 const comCoordenada = (alteracao: object) =>
   comCima({ aderecos: [{ ...aderecoValido(), ...alteracao }] });
+const NOME_FOTO_VALIDO = '00000000-0000-4000-8000-0000000000a1.png';
 
 describe('validarCriarPedido', () => {
   it('normaliza um corpo válido', () => {
@@ -50,6 +51,7 @@ describe('validarCriarPedido', () => {
         {
           idTecido: ID_TECIDO,
           observacao: 'Busto 94cm',
+          fotoCliente: null,
           cima: {
             idModelo: ID_MODELO_CIMA,
             tamanho: 'M',
@@ -94,6 +96,15 @@ describe('validarCriarPedido', () => {
     expect(() => validarCriarPedido({ ...base, telefone: '123' })).toThrow('telefone inválido');
   });
 
+  it('aceita o nome de foto devolvido pelo upload', () => {
+    const corpo = comConjunto({ foto_cliente: NOME_FOTO_VALIDO });
+    expect(validarCriarPedido(corpo).conjuntos[0].fotoCliente).toBe(NOME_FOTO_VALIDO);
+  });
+
+  it.each(['', null, undefined])('foto_cliente vazio (%s) vira nulo', (valor) => {
+    expect(validarCriarPedido(comConjunto({ foto_cliente: valor })).conjuntos[0].fotoCliente).toBeNull();
+  });
+
   const casos: Array<[string, unknown, string]> = [
     ['corpo nulo', null, 'corpo'],
     ['telefone curto', { ...base, telefone: '123' }, 'telefone'],
@@ -124,6 +135,13 @@ describe('validarCriarPedido', () => {
       comCima({ aderecos: Array.from({ length: 31 }, aderecoValido) }),
       'conjuntos[0].cima.aderecos',
     ],
+    ['foto_cliente com caminho', comConjunto({ foto_cliente: '../x.png' }), 'conjuntos[0].foto_cliente'],
+    [
+      'foto_cliente com extensão não permitida',
+      comConjunto({ foto_cliente: '00000000-0000-4000-8000-0000000000a1.exe' }),
+      'conjuntos[0].foto_cliente',
+    ],
+    ['foto_cliente numérico', comConjunto({ foto_cliente: 5 }), 'conjuntos[0].foto_cliente'],
   ];
 
   it.each(casos)('rejeita %s', (_nome, corpo, campo) => {
