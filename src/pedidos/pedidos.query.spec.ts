@@ -461,12 +461,13 @@ describe('PedidosService consultas do cliente', () => {
   });
 });
 
-describe('PedidosService avanço de status', () => {
+describe('PedidosService transições de status', () => {
   const id = 'pedido-1';
 
-  function prepararAvanco(status: StatusPedido | null, linhasAfetadas = 1) {
+  function prepararTransicao(status: StatusPedido | null, linhasAfetadas = 1) {
     const pedido = status === null ? null : {
       id,
+      numPedido: 42,
       status,
       precoFinal: 110.01,
       valorParcela1: 55,
@@ -488,7 +489,7 @@ describe('PedidosService avanço de status', () => {
     [StatusPedido.EM_PRODUCAO, StatusPedido.ESPERANDO_2_PAG],
     [StatusPedido.ESPERANDO_2_PAG, StatusPedido.ENVIADO],
   ])('avança de %s para %s e registra a mudança', async (de, para) => {
-    const { service, manager } = prepararAvanco(de);
+    const { service, manager } = prepararTransicao(de);
 
     await expect(service.avancarPedido(id)).resolves.toEqual({
       id,
@@ -515,7 +516,7 @@ describe('PedidosService avanço de status', () => {
     StatusPedido.CONCLUIDO,
     StatusPedido.CANCELADO,
   ])('rejeita avanço a partir de %s sem gravar alterações', async (status) => {
-    const { service, manager } = prepararAvanco(status);
+    const { service, manager } = prepararTransicao(status);
 
     await expect(service.avancarPedido(id)).rejects.toMatchObject({
       response: { code: 'transicao_invalida' },
@@ -525,7 +526,7 @@ describe('PedidosService avanço de status', () => {
   });
 
   it('retorna 404 para pedido inexistente', async () => {
-    const { service, manager } = prepararAvanco(null);
+    const { service, manager } = prepararTransicao(null);
 
     await expect(service.avancarPedido(id)).rejects.toBeInstanceOf(NotFoundException);
     expect(manager.update).not.toHaveBeenCalled();
@@ -533,11 +534,84 @@ describe('PedidosService avanço de status', () => {
   });
 
   it('rejeita a transição quando outra solicitação já mudou o status', async () => {
-    const { service, manager } = prepararAvanco(StatusPedido.ESPERANDO_1_PAG, 0);
+    const { service, manager } = prepararTransicao(StatusPedido.ESPERANDO_1_PAG, 0);
 
     await expect(service.avancarPedido(id)).rejects.toMatchObject({
       response: { code: 'transicao_invalida' },
     });
     expect(manager.insert).not.toHaveBeenCalled();
+  });
+
+  it('conclui um pedido enviado e grava a data no histórico', async () => {
+    const { service, manager } = prepararTransicao(StatusPedido.ENVIADO);
+    const status = StatusPedido.CONCLUIDO;
+
+    await expect(service.concluirPedido(id)).resolves.toMatchObject({ id, status });
+    expect(manager.update).toHaveBeenCalledWith(Pedido, { id, status: StatusPedido.ENVIADO }, { status });
+    expect(manager.insert).toHaveBeenCalledExactlyOnceWith(HistoricoStatus, {
+      pedido: { id }, status, motivo: null, dataMudanca: expect.any(Function),
+    });
+  });
+
+  it.each(Object.values(StatusPedido).filter((status) => status !== StatusPedido.ENVIADO))(
+    'rejeita conclusão a partir de %s',
+    async (status) => {
+      const { service, manager } = prepararTransicao(status);
+      await expect(service.concluirPedido(id)).rejects.toMatchObject({
+        response: { statusCode: 409, status_atual: status },
+      });
+      expect(manager.update).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([StatusPedido.ESPERANDO_1_PAG, StatusPedido.EM_PRODUCAO, StatusPedido.ESPERANDO_2_PAG])(
+    'cancela a partir de %s registrando o motivo e devolvendo o texto do WhatsApp',
+    async (status) => {
+      const { service, manager } = prepararTransicao(status);
+      const motivo = 'Solicitação da cliente';
+      const cancelado = StatusPedido.CANCELADO;
+
+      await expect(service.cancelarPedido(id, { motivo: `  ${motivo}  `, confirmado: true }))
+        .resolves.toMatchObject({
+          id, status: cancelado, motivo_recusa_cancelamento: motivo,
+          mensagemWhatsApp: `Olá! O pedido nº 42 foi cancelado. Motivo: ${motivo}`,
+        });
+      expect(manager.update).toHaveBeenCalledWith(Pedido, { id, status }, {
+        status: cancelado, motivoRecusaCancelamento: motivo,
+      });
+      expect(manager.insert).toHaveBeenCalledExactlyOnceWith(HistoricoStatus, {
+        pedido: { id }, status: cancelado, motivo, dataMudanca: expect.any(Function),
+      });
+    },
+  );
+
+  it.each([
+    [StatusPedido.EM_ANALISE, 'está em análise'],
+    [StatusPedido.RECUSADO, 'já foi recusado'],
+    [StatusPedido.ENVIADO, 'já foi enviado'],
+    [StatusPedido.CONCLUIDO, 'já foi concluído'],
+    [StatusPedido.CANCELADO, 'já foi cancelado'],
+  ])('explica por que um pedido %s não pode ser cancelado', async (status, explicacao) => {
+    const { service, manager } = prepararTransicao(status);
+
+    await expect(service.cancelarPedido(id, { motivo: 'Solicitação', confirmado: true }))
+      .rejects.toMatchObject({
+        response: { statusCode: 409, status_atual: status, message: expect.stringContaining(explicacao) },
+      });
+    expect(manager.update).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    undefined,
+    { motivo: '   ', confirmado: true },
+    { motivo: 'x'.repeat(501), confirmado: true },
+    { motivo: 'Solicitação' },
+    { motivo: 'Solicitação', confirmado: false },
+    { motivo: 'Solicitação', confirmado: 'true' },
+  ])('rejeita cancelamento sem motivo válido ou sem confirmação explícita', async (body) => {
+    const { service, manager } = prepararTransicao(StatusPedido.EM_PRODUCAO);
+
+    await expect(service.cancelarPedido(id, body as never)).rejects.toBeInstanceOf(BadRequestException);
+    expect(manager.findOneBy).not.toHaveBeenCalled();
   });
 });
