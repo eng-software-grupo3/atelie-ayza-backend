@@ -140,8 +140,8 @@ export class PedidoCriadoDto {
   preco_frete!: number;
   @ApiProperty({ type: Number })
   prazo_frete_dias!: number;
-  @ApiProperty({ type: Number })
-  preco_final!: number;
+  @ApiProperty({ type: Number, nullable: true })
+  preco_final!: number | null;
   @ApiProperty({ type: ConjuntoCriadoDto, isArray: true })
   conjuntos!: ConjuntoCriadoDto[];
 }
