@@ -13,6 +13,8 @@ import { StatusPedido } from './entities/enums.js';
 import {
   PedidoGestaoDetalheDto,
   PedidoGestaoPaginaDto,
+  PedidoGestaoQueryDto,
+  type PedidoGestaoQueryInput,
 } from './pedidos.dto.js';
 import { PedidosService } from './pedidos.service.js';
 
@@ -33,13 +35,8 @@ export class PedidosAdminController {
   @ApiQuery({ name: 'ordem', required: false, enum: ['asc', 'desc'], example: 'desc' })
   @ApiOkResponse({ type: PedidoGestaoPaginaDto })
   @ApiResponse({ status: 400, description: 'Status, página, limite ou ordem inválidos' })
-  listar(
-    @Query('status') status?: string,
-    @Query('pagina') pagina?: string,
-    @Query('limite') limite?: string,
-    @Query('ordem') ordem?: string,
-  ) {
-    return this.service.listarGestao(status, pagina, limite, ordem);
+  listar(@Query() query: PedidoGestaoQueryInput) {
+    return this.service.listarGestao(new PedidoGestaoQueryDto(query));
   }
 
   @Get(':id')
