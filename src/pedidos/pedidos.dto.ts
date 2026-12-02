@@ -25,6 +25,13 @@ export class ConjuntoPedidoDto {
   id_tecido!: string;
   @ApiPropertyOptional({ maxLength: 500 })
   observacao?: string;
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    example: '0f8fad5b-d9cb-469f-a165-70867728950e.jpg',
+    description: 'Nome devolvido por POST /api/pedidos/fotos. Só vale se a foto foi enviada pelo próprio usuário',
+  })
+  foto_cliente?: string | null;
   @ApiProperty({ type: PecaPedidoDto })
   cima!: PecaPedidoDto;
   @ApiProperty({ type: PecaPedidoDto })

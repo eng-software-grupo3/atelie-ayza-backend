@@ -24,6 +24,7 @@ import { ModalidadeFrete, StatusPedido } from './entities/enums.js';
 import { HistoricoStatus } from './entities/historico-status.entity.js';
 import { Peca } from './entities/peca.entity.js';
 import { Pedido } from './entities/pedido.entity.js';
+import { FotosClienteService, tipoMime } from './fotos-cliente.service.js';
 import {
   validarCriarPedido,
   type EnderecoValidado,
@@ -79,6 +80,7 @@ export class PedidosService {
     private readonly config: ConfigService,
     private readonly cep: CepService,
     private readonly estoque: EstoqueService,
+    private readonly fotos: FotosClienteService,
   ) {}
 
   async listarGestao(
@@ -433,6 +435,8 @@ export class PedidosService {
 
   async create(user: Usuario, corpo: unknown): Promise<PedidoCriado> {
     const pedido = validarCriarPedido(corpo);
+    await this.validarFotos(user, pedido);
+
     // As consultas externas (CEP e frete) ficam fora da transação para não segurar uma conexão do banco.
     const endereco = await this.resolverEndereco(pedido.endereco);
     const cotacao = await this.cotarFrete(pedido, endereco);
@@ -445,6 +449,35 @@ export class PedidosService {
       const precos = calcularPrecoPedido(this.paraPreco(pedido, catalogo), cotacao.preco);
       return this.gravar(manager, user, pedido, endereco, cotacao, precos, catalogo);
     });
+  }
+
+    // A foto do corpo é dado pessoal (RNF/LEG-05): só pode ser referenciada por quem a enviou.
+  private async validarFotos(user: Usuario, pedido: PedidoValidado): Promise<void> {
+    for (const [i, conjunto] of pedido.conjuntos.entries()) {
+      if (conjunto.fotoCliente && !(await this.fotos.caminho(user.id, conjunto.fotoCliente))) {
+        throw new BadRequestException(`conjuntos[${i}].foto_cliente inválido`);
+      }
+    }
+  }
+
+  // Só o dono do pedido e a gestora recebem a foto. Qualquer outro caso é 404, para não revelar que ela existe.
+  async obterFoto(
+    user: Usuario,
+    idPedido: string,
+    idConjunto: string,
+  ): Promise<{ caminho: string; tipo: string }> {
+    const conjunto = await this.dataSource.getRepository(Conjunto).findOne({
+      where: { id: idConjunto, pedido: { id: idPedido } },
+      relations: { pedido: { cliente: true } },
+    });
+    const dono = conjunto?.pedido.cliente.id;
+    if (!conjunto?.fotoCliente || !dono || (!user.isAdmin && dono !== user.id)) {
+      throw new NotFoundException('Foto não encontrada');
+    }
+    // A foto fica na pasta do dono do pedido, mesmo quando quem pede é a gestora.
+    const caminho = await this.fotos.caminho(dono, conjunto.fotoCliente);
+    if (!caminho) throw new NotFoundException('Foto não encontrada');
+    return { caminho, tipo: tipoMime(conjunto.fotoCliente) };
   }
 
   private prazoConfeccao(): number {
@@ -614,7 +647,7 @@ export class PedidosService {
       });
       const conjunto = await manager.save(Conjunto, {
         pedido: salvo,
-        fotoCliente: null,
+        fotoCliente: c.fotoCliente,
         pecaCima,
         pecaBaixo,
         tecido: catalogo.tecidos.get(c.idTecido)!,
