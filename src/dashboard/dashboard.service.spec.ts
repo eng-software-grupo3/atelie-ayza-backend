@@ -47,6 +47,13 @@ describe('DashboardService', () => {
     expect(deliveries.andWhere).toHaveBeenCalledWith('pedido.status IN (:...statuses)', { statuses: [StatusPedido.EM_ANALISE, StatusPedido.ESPERANDO_1_PAG, StatusPedido.EM_PRODUCAO, StatusPedido.ESPERANDO_2_PAG] });
     expect(deliveries.orderBy).toHaveBeenCalledWith('pedido.dataEntregaPrevista', 'ASC');
     expect(deliveries.addOrderBy).toHaveBeenCalledWith('pedido.numPedido', 'ASC');
-    expect(deliveries.addSelect).toHaveBeenCalledWith('pedido.dataEntregaPrevista - pedido.prazoFreteDias', 'data_despacho');
+    expect(deliveries.addSelect).toHaveBeenCalledWith(
+      "to_char(pedido.dataEntregaPrevista, 'YYYY-MM-DD')",
+      'data_entrega',
+    );
+    expect(deliveries.addSelect).toHaveBeenCalledWith(
+      "to_char(pedido.dataEntregaPrevista - pedido.prazoFreteDias, 'YYYY-MM-DD')",
+      'data_despacho',
+    );
   });
 });

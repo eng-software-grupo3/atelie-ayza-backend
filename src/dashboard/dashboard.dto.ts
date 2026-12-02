@@ -49,9 +49,9 @@ export class ProximaEntregaDto {
   nome_cliente!: string;
   @ApiProperty()
   modalidade_frete!: string;
-  @ApiProperty({ format: 'date-time' })
+  @ApiProperty({ format: 'date', example: '2026-12-05' })
   data_despacho!: string;
-  @ApiProperty({ format: 'date-time' })
+  @ApiProperty({ format: 'date', example: '2026-12-07' })
   data_entrega!: string;
 }
 

@@ -43,8 +43,14 @@ export class DashboardService {
         .leftJoin('pedido.cliente', 'cliente')
         .select('pedido.id', 'id').addSelect('pedido.numPedido', 'numero_pedido')
         .addSelect('cliente.nome', 'nome_cliente').addSelect('pedido.modalidadeFrete', 'modalidade_frete')
-        .addSelect('pedido.dataEntregaPrevista', 'data_entrega')
-        .addSelect('pedido.dataEntregaPrevista - pedido.prazoFreteDias', 'data_despacho')
+        // to_char mantém o contrato YYYY-MM-DD, como em PedidosService e
+        // DatasDisponiveisService: o driver pg devolveria um Date e o JSON sairia
+        // como timestamp ISO.
+        .addSelect("to_char(pedido.dataEntregaPrevista, 'YYYY-MM-DD')", 'data_entrega')
+        .addSelect(
+          "to_char(pedido.dataEntregaPrevista - pedido.prazoFreteDias, 'YYYY-MM-DD')",
+          'data_despacho',
+        )
         .where('pedido.dataEntregaPrevista BETWEEN CURRENT_DATE AND CURRENT_DATE + 6')
         .andWhere('pedido.status IN (:...statuses)', { statuses: [StatusPedido.EM_ANALISE, StatusPedido.ESPERANDO_1_PAG, StatusPedido.EM_PRODUCAO, StatusPedido.ESPERANDO_2_PAG] })
         .orderBy('pedido.dataEntregaPrevista', 'ASC').addOrderBy('pedido.numPedido', 'ASC')
