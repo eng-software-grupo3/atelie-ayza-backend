@@ -1,6 +1,7 @@
 import { ForbiddenException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 import { AdminGuard, JwtAuthGuard } from '../auth/auth.guards.js';
+import { PedidoGestaoQueryDto } from './pedidos.dto.js';
 import { PedidosAdminController } from './pedidos-admin.controller.js';
 
 describe('PedidosAdminController', () => {
@@ -16,13 +17,14 @@ describe('PedidosAdminController', () => {
     const pagina = { dados: [], pagina: 2, limite: 5, total: 0, total_paginas: 0 };
     service.listarGestao.mockResolvedValue(pagina);
 
-    await expect(controller.listar('em_analise', '2', '5', 'desc'))
+    await expect(controller.listar({
+      status: 'em_analise', pagina: '2', limite: '5', ordem: 'desc',
+    }))
       .resolves.toBe(pagina);
     expect(service.listarGestao).toHaveBeenCalledWith(
-      'em_analise',
-      '2',
-      '5',
-      'desc',
+      new PedidoGestaoQueryDto({
+        status: 'em_analise', pagina: '2', limite: '5', ordem: 'desc',
+      }),
     );
   });
 

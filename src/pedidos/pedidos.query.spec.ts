@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
+import { PedidoGestaoQueryDto } from './pedidos.dto.js';
 import { PedidosService } from './pedidos.service.js';
 
 const cliente = { id: 'cliente-1' };
@@ -153,7 +154,9 @@ describe('PedidosService consultas do cliente', () => {
     };
     const { service } = serviceWithRepository(repository);
 
-    await expect(service.listarGestao('em_analise', '2', '5', 'desc')).resolves.toMatchObject({
+    await expect(service.listarGestao(new PedidoGestaoQueryDto({
+      status: 'em_analise', pagina: '2', limite: '5', ordem: 'desc',
+    }))).resolves.toMatchObject({
       dados: [{
         id: 'pedido-1',
         num_pedido: 42,
@@ -178,18 +181,19 @@ describe('PedidosService consultas do cliente', () => {
     const repository = { find: vi.fn(), findOne: vi.fn(), findAndCount: vi.fn() };
     const { service } = serviceWithRepository(repository);
 
-    await expect(service.listarGestao('inventado', 1, 10, 'desc')).rejects.toBeInstanceOf(
-      BadRequestException,
-    );
-    await expect(service.listarGestao('todos', 0, 10, 'desc')).rejects.toBeInstanceOf(
-      BadRequestException,
-    );
-    await expect(service.listarGestao('todos', 1, 101, 'desc')).rejects.toBeInstanceOf(
-      BadRequestException,
-    );
-    await expect(service.listarGestao('todos', 1, 10, 'horizontal')).rejects.toBeInstanceOf(
-      BadRequestException,
-    );
+    expect(() => new PedidoGestaoQueryDto({ status: 'inventado' })).toThrow(BadRequestException);
+    expect(() => new PedidoGestaoQueryDto({ pagina: '0' })).toThrow(BadRequestException);
+    expect(() => new PedidoGestaoQueryDto({ limite: '101' })).toThrow(BadRequestException);
+    expect(() => new PedidoGestaoQueryDto({ ordem: 'horizontal' })).toThrow(BadRequestException);
+  });
+
+  it('aplica valores padrão aos filtros de gestão ausentes', () => {
+    expect(new PedidoGestaoQueryDto()).toMatchObject({
+      pagina: 1,
+      limite: 10,
+      ordem: 'DESC',
+      status: undefined,
+    });
   });
 
   it('retorna estado vazio sem itens na gestao', async () => {
@@ -200,7 +204,7 @@ describe('PedidosService consultas do cliente', () => {
     };
     const { service } = serviceWithRepository(repository);
 
-    await expect(service.listarGestao('todos', 1, 10, 'desc')).resolves.toEqual({
+    await expect(service.listarGestao(new PedidoGestaoQueryDto({ status: 'todos' }))).resolves.toEqual({
       dados: [],
       pagina: 1,
       limite: 10,
