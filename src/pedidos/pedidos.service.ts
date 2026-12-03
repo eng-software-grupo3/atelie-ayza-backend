@@ -81,7 +81,7 @@ export class PedidosService {
 
   async listarGestao(query: PedidoGestaoQueryDto): Promise<PedidoGestaoPaginaDto> {
     const [pedidos, total] = await this.dataSource.getRepository(Pedido).findAndCount({
-      where: query.status ? { status: query.status } : {},
+      where: query.status && query.status !== 'todos' ? { status: query.status } : {},
       relations: { cliente: true },
       order: { dataPedido: query.ordem, numPedido: query.ordem },
       skip: (query.pagina - 1) * query.limite,
