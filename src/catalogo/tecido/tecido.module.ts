@@ -10,5 +10,6 @@ import { TecidoService } from './tecido.service.js';
   imports: [AuthModule, TypeOrmModule.forFeature([Tecido])],
   controllers: [TecidoController, TecidosPublicController],
   providers: [TecidoService],
+  exports: [TecidoService],
 })
 export class TecidoModule {}
