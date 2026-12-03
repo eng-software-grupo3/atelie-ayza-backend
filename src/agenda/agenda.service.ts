@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Between, In, Not, Repository } from 'typeorm';
+import { Between, Repository } from 'typeorm';
 import { StatusPedido } from '../pedidos/entities/enums.js';
 import { Pedido } from '../pedidos/entities/pedido.entity.js';
 import { AgendaOcupado } from './entities/agenda-ocupado.entity.js';
@@ -46,18 +46,25 @@ export class AgendaService {
     const first = `${mes}-01`;
     const last = `${mes}-${String(total).padStart(2, '0')}`;
 
-    const [bloqueadas, entregas] = await Promise.all([
+    const [bloqueadas, despachos] = await Promise.all([
       this.ocupado.find({ where: { data: Between(first, last) } }),
-      this.pedidos.find({
-        select: { id: true, dataEntregaPrevista: true },
-        where: { dataEntregaPrevista: Between(first, last), status: Not(In(INATIVOS)) },
-      }),
+      this.pedidos.createQueryBuilder('pedido')
+        .select(
+          "to_char(pedido.dataEntregaPrevista - pedido.prazoFreteDias, 'YYYY-MM-DD')",
+          'data_despacho',
+        )
+        .where('pedido.dataEntregaPrevista - pedido.prazoFreteDias BETWEEN :first AND :last', {
+          first,
+          last,
+        })
+        .andWhere('pedido.status NOT IN (:...statuses)', { statuses: INATIVOS })
+        .getRawMany<{ data_despacho: string }>(),
     ]);
 
     const blocked = new Set(bloqueadas.map((b) => b.data));
     const counts = new Map<string, number>();
-    for (const p of entregas) {
-      counts.set(p.dataEntregaPrevista, (counts.get(p.dataEntregaPrevista) ?? 0) + 1);
+    for (const pedido of despachos) {
+      counts.set(pedido.data_despacho, (counts.get(pedido.data_despacho) ?? 0) + 1);
     }
 
     const dias = Array.from({ length: total }, (_, i) => {
@@ -69,19 +76,23 @@ export class AgendaService {
     return { mes, dias };
   }
 
-  // RF-10: pedidos com entrega prevista em uma data
+  // RF-10: pedidos com despacho previsto em uma data
   async ordersOn(data: unknown) {
     assertDate(data);
-    const pedidos = await this.pedidos.find({
-      where: { dataEntregaPrevista: data, status: Not(In(INATIVOS)) },
-      relations: { cliente: true, endereco: true },
-      order: { numPedido: 'ASC' },
-    });
+    const pedidos = await this.pedidos.createQueryBuilder('pedido')
+      .leftJoinAndSelect('pedido.cliente', 'cliente')
+      .leftJoinAndSelect('pedido.endereco', 'endereco')
+      .where('pedido.dataEntregaPrevista - pedido.prazoFreteDias = :data', { data })
+      .andWhere('pedido.status NOT IN (:...statuses)', { statuses: INATIVOS })
+      .orderBy('pedido.numPedido', 'ASC')
+      .getMany();
     return pedidos.map((p) => ({
       id: p.id,
       num_pedido: p.numPedido,
       cliente: { id: p.cliente.id, nome: p.cliente.nome },
       status: p.status,
+      data_despacho: data,
+      data_entrega: p.dataEntregaPrevista,
       entrega: {
         modalidade_frete: p.modalidadeFrete,
         endereco: {
