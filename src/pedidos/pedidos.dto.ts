@@ -1,5 +1,6 @@
-import { BadRequestException } from '@nestjs/common';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
+import { IsIn, IsInt, IsOptional, Max, Min } from 'class-validator';
 import { ParteModelo } from '../catalogo/entities/modelo.entity.js';
 import { ModalidadeFrete, StatusPedido, Tamanho } from './entities/enums.js';
 import type { Endereco } from '../pessoas/entities/endereco.entity.js';
@@ -10,50 +11,56 @@ import type { Pedido } from './entities/pedido.entity.js';
 import type { Peca } from './entities/peca.entity.js';
 import type { Usuario } from '../pessoas/entities/usuario.entity.js';
 
-export type PedidoGestaoQueryInput = {
-  status?: string;
-  pagina?: string;
-  limite?: string;
-  ordem?: string;
-};
-
 export class PedidoGestaoQueryDto {
-  status?: StatusPedido;
+  @ApiPropertyOptional({
+    type: String,
+    enum: [...Object.values(StatusPedido), 'todos'],
+    description: 'Filtra pelo status do pedido; use "todos" ou omita para não filtrar.',
+  })
+  @Transform(({ value }) => {
+    if (typeof value !== 'string') return value;
+    return value === '' ? undefined : value.toLowerCase();
+  })
+  @IsOptional()
+  @IsIn([...Object.values(StatusPedido), 'todos'])
+  status?: StatusPedido | 'todos';
+
+  @ApiPropertyOptional({
+    type: Number,
+    minimum: 1,
+    default: 1,
+    description: 'Número da página (inteiro maior que zero).',
+  })
+  @Transform(({ value }) => (value === '' ? 1 : Number(value)))
+  @IsInt()
+  @Min(1)
   pagina = 1;
+
+  @ApiPropertyOptional({
+    type: Number,
+    minimum: 1,
+    maximum: 100,
+    default: 10,
+    description: 'Quantidade de pedidos por página (de 1 a 100).',
+  })
+  @Transform(({ value }) => (value === '' ? 10 : Number(value)))
+  @IsInt()
+  @Min(1)
+  @Max(100)
   limite = 10;
+
+  @ApiPropertyOptional({
+    type: String,
+    enum: ['asc', 'desc'],
+    default: 'desc',
+    description: 'Ordenação por data do pedido e número do pedido.',
+  })
+  @Transform(({ value }) => {
+    if (typeof value !== 'string') return value;
+    return value === '' ? 'DESC' : value.toUpperCase();
+  })
+  @IsIn(['ASC', 'DESC'])
   ordem: 'ASC' | 'DESC' = 'DESC';
-
-  constructor(query: PedidoGestaoQueryInput = {}) {
-    if (query.status !== undefined && query.status !== '') {
-      const statusInformado = query.status.toLowerCase();
-      if (statusInformado !== 'todos') {
-        const status = Object.values(StatusPedido).find((valor) => valor === statusInformado);
-        if (!status) throw new BadRequestException('status inválido');
-        this.status = status;
-      }
-    }
-
-    if (query.pagina !== undefined && query.pagina !== '') {
-      this.pagina = Number(query.pagina);
-      if (!Number.isInteger(this.pagina) || this.pagina < 1) {
-        throw new BadRequestException('pagina inválida');
-      }
-    }
-
-    if (query.limite !== undefined && query.limite !== '') {
-      this.limite = Number(query.limite);
-      if (!Number.isInteger(this.limite) || this.limite < 1 || this.limite > 100) {
-        throw new BadRequestException('limite inválido');
-      }
-    }
-
-    if (query.ordem !== undefined && query.ordem !== '') {
-      const ordem = query.ordem.toLowerCase();
-      if (ordem === 'asc') this.ordem = 'ASC';
-      else if (ordem === 'desc') this.ordem = 'DESC';
-      else throw new BadRequestException('ordem inválida');
-    }
-  }
 }
 
 export class AderecoAplicadoDto {

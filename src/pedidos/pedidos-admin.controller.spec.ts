@@ -18,17 +18,15 @@ describe('PedidosAdminController', () => {
 
   it('delega a listagem com status e paginacao', async () => {
     const pagina = { dados: [], pagina: 2, limite: 5, total: 0, total_paginas: 0 };
+    const query = new PedidoGestaoQueryDto();
+    query.status = 'em_analise';
+    query.pagina = 2;
+    query.limite = 5;
+    query.ordem = 'DESC';
     service.listarGestao.mockResolvedValue(pagina);
 
-    await expect(controller.listar({
-      status: 'em_analise', pagina: '2', limite: '5', ordem: 'desc',
-    }))
-      .resolves.toBe(pagina);
-    expect(service.listarGestao).toHaveBeenCalledWith(
-      new PedidoGestaoQueryDto({
-        status: 'em_analise', pagina: '2', limite: '5', ordem: 'desc',
-      }),
-    );
+    await expect(controller.listar(query)).resolves.toBe(pagina);
+    expect(service.listarGestao).toHaveBeenCalledWith(query);
   });
 
   it('delega o detalhe pelo id', async () => {

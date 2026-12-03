@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, NotFoundException, ValidationPipe, ConflictException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 import { StatusPedido } from './entities/enums.js';
 import { HistoricoStatus } from './entities/historico-status.entity.js';
@@ -7,6 +7,17 @@ import { PedidoGestaoQueryDto } from './pedidos.dto.js';
 import { PedidosService } from './pedidos.service.js';
 
 const cliente = { id: 'cliente-1' };
+const queryValidationPipe = new ValidationPipe({ transform: true });
+
+async function transformarQuery(
+  query: Record<string, string> = {},
+): Promise<PedidoGestaoQueryDto> {
+  return queryValidationPipe.transform(query, {
+    type: 'query',
+    metatype: PedidoGestaoQueryDto,
+    data: '',
+  });
+}
 
 function serviceWithRepository(
   repository: {
@@ -157,9 +168,11 @@ describe('PedidosService consultas do cliente', () => {
     };
     const { service } = serviceWithRepository(repository);
 
-    await expect(service.listarGestao(new PedidoGestaoQueryDto({
+    const query = await transformarQuery({
       status: 'em_analise', pagina: '2', limite: '5', ordem: 'desc',
-    }))).resolves.toMatchObject({
+    });
+
+    await expect(service.listarGestao(query)).resolves.toMatchObject({
       dados: [{
         id: 'pedido-1',
         num_pedido: 42,
@@ -181,17 +194,31 @@ describe('PedidosService consultas do cliente', () => {
   });
 
   it('rejeita status, pagina, limite e ordem invalidos na gestao', async () => {
-    const repository = { find: vi.fn(), findOne: vi.fn(), findAndCount: vi.fn() };
-    const { service } = serviceWithRepository(repository);
-
-    expect(() => new PedidoGestaoQueryDto({ status: 'inventado' })).toThrow(BadRequestException);
-    expect(() => new PedidoGestaoQueryDto({ pagina: '0' })).toThrow(BadRequestException);
-    expect(() => new PedidoGestaoQueryDto({ limite: '101' })).toThrow(BadRequestException);
-    expect(() => new PedidoGestaoQueryDto({ ordem: 'horizontal' })).toThrow(BadRequestException);
+    await expect(transformarQuery({ status: 'inventado' })).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+    await expect(transformarQuery({ pagina: '0' })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(transformarQuery({ pagina: '1.5' })).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+    await expect(transformarQuery({ limite: '101' })).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+    await expect(transformarQuery({ ordem: 'horizontal' })).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
   });
 
-  it('aplica valores padrão aos filtros de gestão ausentes', () => {
-    expect(new PedidoGestaoQueryDto()).toMatchObject({
+  it('aplica valores padrão aos filtros de gestão ausentes ou vazios', async () => {
+    await expect(transformarQuery()).resolves.toMatchObject({
+      pagina: 1,
+      limite: 10,
+      ordem: 'DESC',
+      status: undefined,
+    });
+    await expect(transformarQuery({
+      status: '', pagina: '', limite: '', ordem: '',
+    })).resolves.toMatchObject({
       pagina: 1,
       limite: 10,
       ordem: 'DESC',
@@ -207,7 +234,9 @@ describe('PedidosService consultas do cliente', () => {
     };
     const { service } = serviceWithRepository(repository);
 
-    await expect(service.listarGestao(new PedidoGestaoQueryDto({ status: 'todos' }))).resolves.toEqual({
+    const query = await transformarQuery({ status: 'todos' });
+
+    await expect(service.listarGestao(query)).resolves.toEqual({
       dados: [],
       pagina: 1,
       limite: 10,

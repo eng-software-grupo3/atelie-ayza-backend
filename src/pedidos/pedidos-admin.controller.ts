@@ -1,16 +1,14 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards, ValidationPipe} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiOkResponse,
   ApiBody,
   ApiParam,
   ApiProduces,
-  ApiQuery,
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
 import { AdminGuard, JwtAuthGuard } from '../auth/auth.guards.js';
-import { StatusPedido } from './entities/enums.js';
 import {
   CancelarPedidoDto,
   PedidoGestaoDetalheDto,
@@ -19,7 +17,6 @@ import {
   PedidoCanceladoDto,
   RecusarPedidoDto,
   PedidoGestaoQueryDto,
-  type PedidoGestaoQueryInput,
 } from './pedidos.dto.js';
 import { PedidosService } from './pedidos.service.js';
 
@@ -34,14 +31,10 @@ export class PedidosAdminController {
   constructor(private readonly service: PedidosService) {}
 
   @Get()
-  @ApiQuery({ name: 'status', required: false, enum: [...Object.values(StatusPedido), 'todos'] })
-  @ApiQuery({ name: 'pagina', required: false, example: 1 })
-  @ApiQuery({ name: 'limite', required: false, example: 10 })
-  @ApiQuery({ name: 'ordem', required: false, enum: ['asc', 'desc'], example: 'desc' })
   @ApiOkResponse({ type: PedidoGestaoPaginaDto })
   @ApiResponse({ status: 400, description: 'Status, página, limite ou ordem inválidos' })
-  listar(@Query() query: PedidoGestaoQueryInput) {
-    return this.service.listarGestao(new PedidoGestaoQueryDto(query));
+  listar(@Query(new ValidationPipe({ transform: true })) query: PedidoGestaoQueryDto) {
+    return this.service.listarGestao(query);
   }
 
   @Get(':id')
