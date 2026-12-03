@@ -115,6 +115,7 @@ function setup(opcoes: Opcoes = {}) {
       return viacep;
     }),
   };
+  const estoque = { baixarPedido: vi.fn() };
   const fotos = {
     caminho: vi.fn(async () => (opcoes.fotoInexistente ? undefined : '/storage/foto.png')),
   };
@@ -123,6 +124,7 @@ function setup(opcoes: Opcoes = {}) {
     frete as never,
     config as never,
     cep as never,
+    estoque as never,
     fotos as never,
   );
   return { service, manager, dataSource, frete, cep, fotos, salvos };
@@ -158,7 +160,7 @@ describe('PedidosService.create', () => {
       modalidade_frete: 'padrao',
       preco_frete: 29.67,
       prazo_frete_dias: 7,
-      preco_final: 139.67,
+      preco_final: null,
       conjuntos: [{ id: expect.any(String), preco: 110 }],
     });
     expect(frete.cotar).toHaveBeenCalledWith({
@@ -175,7 +177,7 @@ describe('PedidosService.create', () => {
       status: 'em_analise',
       telefone: '83999990000',
       precoEstimado: 139.67,
-      precoFinal: 139.67,
+      precoFinal: null,
       precoFrete: 29.67,
       prazoFreteDias: 7,
       modalidadeFrete: 'padrao',
@@ -261,7 +263,7 @@ describe('PedidosService.create', () => {
   it('ignora preços enviados pelo cliente', async () => {
     const { service, salvos } = setup();
     await criar(service, { ...corpo(), preco_final: 1, preco_frete: 0 });
-    expect(salvos[1].dados).toMatchObject({ precoFinal: 139.67, precoFrete: 29.67 });
+    expect(salvos[1].dados).toMatchObject({ precoFinal: null, precoFrete: 29.67 });
   });
 
   it('calcula a data mínima com a confecção (3 dias) mais o prazo do frete', async () => {

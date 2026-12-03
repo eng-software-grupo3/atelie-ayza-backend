@@ -147,8 +147,8 @@ export class PedidoCriadoDto {
   preco_frete!: number;
   @ApiProperty({ type: Number })
   prazo_frete_dias!: number;
-  @ApiProperty({ type: Number })
-  preco_final!: number;
+  @ApiProperty({ type: Number, nullable: true })
+  preco_final!: number | null;
   @ApiProperty({ type: ConjuntoCriadoDto, isArray: true })
   conjuntos!: ConjuntoCriadoDto[];
 }
@@ -405,4 +405,28 @@ export class PedidoGestaoDetalheDto extends PedidoGestaoListaDto {
       .map((item) => new HistoricoPedidoDto(item));
     this.motivo_recusa_cancelamento = pedido.motivoRecusaCancelamento;
   }
+}
+
+export class RecusarPedidoDto {
+  @ApiProperty({ type: String, minLength: 1, maxLength: 500 })
+  motivo!: string;
+}
+
+export class CancelarPedidoDto extends RecusarPedidoDto {
+  @ApiProperty({ type: Boolean, enum: [true], description: 'Confirmação explícita do cancelamento' })
+  confirmado!: boolean;
+}
+
+export class PedidoAcaoDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ enum: StatusPedido }) status!: StatusPedido;
+  @ApiProperty({ type: Number, nullable: true }) preco_final!: number | null;
+  @ApiProperty({ type: Number, nullable: true }) valor_parcela_1!: number | null;
+  @ApiProperty({ type: Number, nullable: true }) valor_parcela_2!: number | null;
+  @ApiProperty({ type: String, nullable: true }) motivo_recusa_cancelamento!: string | null;
+}
+
+export class PedidoCanceladoDto extends PedidoAcaoDto {
+  @ApiProperty({ description: 'Texto para a gestora comunicar o cancelamento pelo WhatsApp' })
+  mensagemWhatsApp!: string;
 }
