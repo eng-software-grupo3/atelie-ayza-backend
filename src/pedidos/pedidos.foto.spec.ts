@@ -21,6 +21,7 @@ function setup(
     {} as never,
     {} as never,
     {} as never,
+    {} as never,
     fotos as never,
   );
   return { service, findOne, fotos };

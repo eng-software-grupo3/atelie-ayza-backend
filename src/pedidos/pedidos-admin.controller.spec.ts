@@ -1,6 +1,7 @@
 import { ForbiddenException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 import { AdminGuard, JwtAuthGuard } from '../auth/auth.guards.js';
+import { PedidoGestaoQueryDto } from './pedidos.dto.js';
 import { PedidosAdminController } from './pedidos-admin.controller.js';
 
 describe('PedidosAdminController', () => {
@@ -9,21 +10,23 @@ describe('PedidosAdminController', () => {
     obterDetalheGestao: vi.fn(),
     aceitarPedido: vi.fn(),
     recusarPedido: vi.fn(),
+    avancarPedido: vi.fn(),
+    concluirPedido: vi.fn(),
+    cancelarPedido: vi.fn(),
   };
   const controller = new PedidosAdminController(service as never);
 
   it('delega a listagem com status e paginacao', async () => {
     const pagina = { dados: [], pagina: 2, limite: 5, total: 0, total_paginas: 0 };
+    const query = new PedidoGestaoQueryDto();
+    query.status = 'em_analise';
+    query.pagina = 2;
+    query.limite = 5;
+    query.ordem = 'DESC';
     service.listarGestao.mockResolvedValue(pagina);
 
-    await expect(controller.listar('em_analise', '2', '5', 'desc'))
-      .resolves.toBe(pagina);
-    expect(service.listarGestao).toHaveBeenCalledWith(
-      'em_analise',
-      '2',
-      '5',
-      'desc',
-    );
+    await expect(controller.listar(query)).resolves.toBe(pagina);
+    expect(service.listarGestao).toHaveBeenCalledWith(query);
   });
 
   it('delega o detalhe pelo id', async () => {
@@ -49,6 +52,31 @@ describe('PedidosAdminController', () => {
 
     await expect(controller.recusar('pedido-1', body)).resolves.toBe(acao);
     expect(service.recusarPedido).toHaveBeenCalledWith('pedido-1', body);
+  });
+
+  it('delega o avanço de status pelo id', async () => {
+    const acao = { id: 'pedido-1', status: 'em_producao' };
+    service.avancarPedido.mockResolvedValue(acao);
+
+    await expect(controller.avancar('pedido-1')).resolves.toBe(acao);
+    expect(service.avancarPedido).toHaveBeenCalledWith('pedido-1');
+  });
+
+  it('delega a conclusão pelo id', async () => {
+    const acao = { id: 'pedido-1', status: 'concluido' };
+    service.concluirPedido.mockResolvedValue(acao);
+
+    await expect(controller.concluir('pedido-1')).resolves.toBe(acao);
+    expect(service.concluirPedido).toHaveBeenCalledWith('pedido-1');
+  });
+
+  it('delega o cancelamento com motivo e confirmação', async () => {
+    const body = { motivo: 'Solicitação da cliente', confirmado: true };
+    const acao = { id: 'pedido-1', status: 'cancelado', mensagemWhatsApp: 'Pedido cancelado' };
+    service.cancelarPedido.mockResolvedValue(acao);
+
+    await expect(controller.cancelar('pedido-1', body)).resolves.toBe(acao);
+    expect(service.cancelarPedido).toHaveBeenCalledWith('pedido-1', body);
   });
 
   it('exige JWT e AdminGuard', () => {
