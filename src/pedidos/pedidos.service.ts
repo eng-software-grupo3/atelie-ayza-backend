@@ -29,7 +29,12 @@ import {
   type EnderecoValidado,
   type PedidoValidado,
 } from './pedido-validacao.js';
-import type { PedidoDetalheDto, PedidoListaDto } from './pedidos.dto.js';
+import { PedidoGestaoDetalheDto, PedidoGestaoPaginaDto } from './pedidos.dto.js';
+import type {
+  PedidoDetalheDto,
+  PedidoGestaoQueryDto,
+  PedidoListaDto,
+} from './pedidos.dto.js';
 import { calcularPrecoPedido, type ConjuntoParaPreco, type PrecoPedido } from './preco-pedido.js';
 
 type Catalogo = {
@@ -73,6 +78,37 @@ export class PedidosService {
     private readonly cep: CepService,
     private readonly fotos: FotosClienteService,
   ) {}
+
+  async listarGestao(query: PedidoGestaoQueryDto): Promise<PedidoGestaoPaginaDto> {
+    const [pedidos, total] = await this.dataSource.getRepository(Pedido).findAndCount({
+      where: query.status && query.status !== 'todos' ? { status: query.status } : {},
+      relations: { cliente: true },
+      order: { dataPedido: query.ordem, numPedido: query.ordem },
+      skip: (query.pagina - 1) * query.limite,
+      take: query.limite,
+    });
+
+    return new PedidoGestaoPaginaDto(pedidos, query.pagina, query.limite, total);
+  }
+
+  async obterDetalheGestao(id: string): Promise<PedidoGestaoDetalheDto> {
+    const pedido = await this.dataSource.getRepository(Pedido).findOne({
+      where: { id },
+      relations: {
+        cliente: true,
+        endereco: true,
+        conjuntos: {
+          tecido: true,
+          pecaCima: { modelo: true, adereco: { adereco: true } },
+          pecaBaixo: { modelo: true, adereco: { adereco: true } },
+        },
+        historico: true,
+      },
+    });
+    if (!pedido) throw new NotFoundException('Pedido não encontrado');
+
+    return new PedidoGestaoDetalheDto(pedido);
+  }
 
   async listar(user: Usuario): Promise<PedidoListaDto[]> {
     const pedidos = await this.dataSource.getRepository(Pedido).find({
