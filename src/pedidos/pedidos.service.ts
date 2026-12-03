@@ -30,11 +30,13 @@ import {
   type EnderecoValidado,
   type PedidoValidado,
 } from './pedido-validacao.js';
+import { PedidoGestaoDetalheDto, PedidoGestaoPaginaDto } from './pedidos.dto.js';
 import type {
+  CancelarPedidoDto,
   PedidoAcaoDto,
+  PedidoCanceladoDto,
   PedidoDetalheDto,
-  PedidoGestaoDetalheDto,
-  PedidoGestaoPaginaDto,
+  PedidoGestaoQueryDto,
   PedidoListaDto,
   RecusarPedidoDto,
 } from './pedidos.dto.js';
@@ -68,8 +70,44 @@ export type PedidoCriado = {
   conjuntos: Array<{ id: string; preco: number }>;
 };
 
+const PROXIMO_STATUS: Partial<Record<StatusPedido, StatusPedido>> = {
+  [StatusPedido.ESPERANDO_1_PAG]: StatusPedido.EM_PRODUCAO,
+  [StatusPedido.EM_PRODUCAO]: StatusPedido.ESPERANDO_2_PAG,
+  [StatusPedido.ESPERANDO_2_PAG]: StatusPedido.ENVIADO,
+};
+
+const IMPEDIMENTOS_CANCELAMENTO: Record<StatusPedido, string | null> = {
+  [StatusPedido.EM_ANALISE]: 'O pedido ainda está em análise. Use a recusa para encerrar a análise.',
+  [StatusPedido.RECUSADO]: 'O pedido já foi recusado.',
+  [StatusPedido.ESPERANDO_1_PAG]: null,
+  [StatusPedido.EM_PRODUCAO]: null,
+  [StatusPedido.ESPERANDO_2_PAG]: null,
+  [StatusPedido.ENVIADO]: 'O pedido já foi enviado.',
+  [StatusPedido.CONCLUIDO]: 'O pedido já foi concluído.',
+  [StatusPedido.CANCELADO]: 'O pedido já foi cancelado.',
+};
+
 function conflito(code: string, message: string, extra: object = {}): ConflictException {
   return new ConflictException({ statusCode: 409, error: 'Conflict', code, message, ...extra });
+}
+
+function validarMotivo(valor: unknown): string {
+  const motivo = typeof valor === 'string' ? valor.trim() : '';
+  if (!motivo || motivo.length > 500) {
+    throw new BadRequestException('motivo obrigatório (máximo 500 caracteres)');
+  }
+  return motivo;
+}
+
+function acaoPedido(pedido: Pedido) {
+  return {
+    id: pedido.id,
+    status: pedido.status,
+    preco_final: pedido.precoFinal,
+    valor_parcela_1: pedido.valorParcela1,
+    valor_parcela_2: pedido.valorParcela2,
+    motivo_recusa_cancelamento: pedido.motivoRecusaCancelamento,
+  };
 }
 
 @Injectable()
@@ -83,56 +121,16 @@ export class PedidosService {
     private readonly fotos: FotosClienteService,
   ) {}
 
-  async listarGestao(
-    statusInformado?: unknown,
-    paginaInformada?: unknown,
-    limiteInformado?: unknown,
-    ordemInformada?: unknown,
-  ): Promise<PedidoGestaoPaginaDto> {
-    const pagina = this.paginaGestao(paginaInformada);
-    const limite = this.limiteGestao(limiteInformado);
-    const ordem = this.ordemGestao(ordemInformada);
-
-    let status: StatusPedido | undefined;
-    if (statusInformado !== undefined && statusInformado !== null && statusInformado !== '') {
-      const valor = String(statusInformado).toLowerCase();
-      if (valor !== 'todos') {
-        if (!Object.values(StatusPedido).includes(valor as StatusPedido)) {
-          throw new BadRequestException('status inválido');
-        }
-        status = valor as StatusPedido;
-      }
-    }
-
+  async listarGestao(query: PedidoGestaoQueryDto): Promise<PedidoGestaoPaginaDto> {
     const [pedidos, total] = await this.dataSource.getRepository(Pedido).findAndCount({
-      where: status ? { status } : {},
+      where: query.status && query.status !== 'todos' ? { status: query.status } : {},
       relations: { cliente: true },
-      order: { dataPedido: ordem, numPedido: ordem },
-      skip: (pagina - 1) * limite,
-      take: limite,
+      order: { dataPedido: query.ordem, numPedido: query.ordem },
+      skip: (query.pagina - 1) * query.limite,
+      take: query.limite,
     });
 
-    return {
-      dados: pedidos.map((pedido) => ({
-        id: pedido.id,
-        num_pedido: pedido.numPedido,
-        status: pedido.status,
-        data_pedido: pedido.dataPedido,
-        data_entrega_prevista: pedido.dataEntregaPrevista,
-        preco_estimado: pedido.precoEstimado,
-        preco_final: pedido.precoFinal,
-        cliente: {
-          id: pedido.cliente.id,
-          nome: pedido.cliente.nome,
-          email: pedido.cliente.email,
-          foto_url: pedido.cliente.fotoUrl,
-        },
-      })),
-      pagina,
-      limite,
-      total,
-      total_paginas: Math.ceil(total / limite),
-    };
+    return new PedidoGestaoPaginaDto(pedidos, query.pagina, query.limite, total);
   }
 
   async obterDetalheGestao(id: string): Promise<PedidoGestaoDetalheDto> {
@@ -151,100 +149,7 @@ export class PedidosService {
     });
     if (!pedido) throw new NotFoundException('Pedido não encontrado');
 
-    const mapPeca = (peca: Peca) => ({
-      id: peca.id,
-      tamanho: peca.tamanho,
-      modelo: {
-        id: peca.modelo.id,
-        nome: peca.modelo.nome,
-        parte: peca.modelo.parte,
-        svg_url: peca.modelo.svgUrl,
-      },
-      aderecos: peca.adereco.map((aplicacao) => ({
-        id_adereco: aplicacao.adereco.id,
-        nome: aplicacao.adereco.nome,
-        foto: aplicacao.adereco.foto,
-        coordenada_x: Number(aplicacao.coordenadaX),
-        coordenada_y: Number(aplicacao.coordenadaY),
-      })),
-    });
-
-    return {
-      id: pedido.id,
-      num_pedido: pedido.numPedido,
-      status: pedido.status,
-      data_pedido: pedido.dataPedido,
-      data_entrega_prevista: pedido.dataEntregaPrevista,
-      preco_estimado: pedido.precoEstimado,
-      preco_final: pedido.precoFinal,
-      cliente: {
-        id: pedido.cliente.id,
-        nome: pedido.cliente.nome,
-        email: pedido.cliente.email,
-        foto_url: pedido.cliente.fotoUrl,
-      },
-      telefone: pedido.telefone,
-      endereco: {
-        rua: pedido.endereco.rua,
-        numero: pedido.endereco.numero,
-        complemento: pedido.endereco.complemento,
-        bairro: pedido.endereco.bairro,
-        cidade: pedido.endereco.cidade,
-        estado: pedido.endereco.estado,
-        cep: pedido.endereco.cep,
-      },
-      frete: {
-        modalidade: pedido.modalidadeFrete,
-        preco: pedido.precoFrete,
-        prazo_dias: pedido.prazoFreteDias,
-      },
-      motivo_recusa_cancelamento: pedido.motivoRecusaCancelamento,
-      conjuntos: pedido.conjuntos.map((conjunto) => ({
-        id: conjunto.id,
-        tecido: {
-          id: conjunto.tecido.id,
-          nome: conjunto.tecido.nome,
-          foto: conjunto.tecido.foto,
-          largura_cm: conjunto.tecido.larguraCm,
-        },
-        preco: conjunto.preco,
-        observacao: conjunto.observacao,
-        foto_cliente: conjunto.fotoCliente,
-        cima: mapPeca(conjunto.pecaCima),
-        baixo: mapPeca(conjunto.pecaBaixo),
-      })),
-      historico: [...pedido.historico]
-        .sort((a, b) => a.dataMudanca.getTime() - b.dataMudanca.getTime())
-        .map((item) => ({
-          status: item.status,
-          data_mudanca: item.dataMudanca,
-          motivo: item.motivo,
-        })),
-    };
-  }
-
-  private paginaGestao(valor?: unknown): number {
-    const pagina = valor === undefined || valor === '' ? 1 : Number(valor);
-    if (!Number.isInteger(pagina) || pagina < 1) {
-      throw new BadRequestException('pagina inválida');
-    }
-    return pagina;
-  }
-
-  private limiteGestao(valor?: unknown): number {
-    const limite = valor === undefined || valor === '' ? 10 : Number(valor);
-    if (!Number.isInteger(limite) || limite < 1 || limite > 100) {
-      throw new BadRequestException('limite inválido');
-    }
-    return limite;
-  }
-
-  private ordemGestao(valor?: unknown): 'ASC' | 'DESC' {
-    if (valor === undefined || valor === '') return 'DESC';
-    const ordem = String(valor).toLowerCase();
-    if (ordem === 'asc') return 'ASC';
-    if (ordem === 'desc') return 'DESC';
-    throw new BadRequestException('ordem inválida');
+    return new PedidoGestaoDetalheDto(pedido);
   }
 
   async listar(user: Usuario): Promise<PedidoListaDto[]> {
@@ -382,22 +287,12 @@ export class PedidosService {
         motivo: null,
       });
 
-      return {
-        id: pedido.id,
-        status: pedido.status,
-        preco_final: pedido.precoFinal,
-        valor_parcela_1: pedido.valorParcela1,
-        valor_parcela_2: pedido.valorParcela2,
-        motivo_recusa_cancelamento: pedido.motivoRecusaCancelamento,
-      };
+      return acaoPedido(pedido);
     });
   }
 
   async recusarPedido(id: string, corpo: RecusarPedidoDto): Promise<PedidoAcaoDto> {
-    const motivo = typeof corpo?.motivo === 'string' ? corpo.motivo.trim() : '';
-    if (!motivo || motivo.length > 500) {
-      throw new BadRequestException('motivo obrigatório (máximo 500 caracteres)');
-    }
+    const motivo = validarMotivo(corpo?.motivo);
 
     return this.dataSource.transaction(async (manager) => {
       const pedido = await manager.findOne(Pedido, {
@@ -418,15 +313,83 @@ export class PedidosService {
         motivo,
       });
 
+      return acaoPedido(pedido);
+    });
+  }
+
+  async avancarPedido(id: string): Promise<PedidoAcaoDto> {
+    return this.dataSource.transaction(async (manager) => {
+      const pedido = await manager.findOneBy(Pedido, { id });
+      if (!pedido) throw new NotFoundException('Pedido não encontrado');
+
+      const status = PROXIMO_STATUS[pedido.status];
+      if (!status) {
+        throw conflito('transicao_invalida', 'O pedido não pode avançar a partir do status atual');
+      }
+
+      await this.alterarStatus(manager, pedido, status);
+      return acaoPedido(pedido);
+    });
+  }
+
+  async concluirPedido(id: string): Promise<PedidoAcaoDto> {
+    return this.dataSource.transaction(async (manager) => {
+      const pedido = await manager.findOneBy(Pedido, { id });
+      if (!pedido) throw new NotFoundException('Pedido não encontrado');
+      if (pedido.status !== StatusPedido.ENVIADO) {
+        throw conflito('transicao_invalida', 'Só pedidos enviados podem ser concluídos', {
+          status_atual: pedido.status,
+        });
+      }
+
+      await this.alterarStatus(manager, pedido, StatusPedido.CONCLUIDO);
+      return acaoPedido(pedido);
+    });
+  }
+
+  async cancelarPedido(id: string, corpo: CancelarPedidoDto): Promise<PedidoCanceladoDto> {
+    const motivo = validarMotivo(corpo?.motivo);
+    if (corpo?.confirmado !== true) {
+      throw new BadRequestException('Confirmação obrigatória para cancelar o pedido');
+    }
+
+    return this.dataSource.transaction(async (manager) => {
+      const pedido = await manager.findOneBy(Pedido, { id });
+      if (!pedido) throw new NotFoundException('Pedido não encontrado');
+
+      const impedimento = IMPEDIMENTOS_CANCELAMENTO[pedido.status];
+      if (impedimento !== null) {
+        throw conflito('transicao_invalida', impedimento, { status_atual: pedido.status });
+      }
+
+      await this.alterarStatus(manager, pedido, StatusPedido.CANCELADO, motivo);
       return {
-        id: pedido.id,
-        status: pedido.status,
-        preco_final: pedido.precoFinal,
-        valor_parcela_1: pedido.valorParcela1,
-        valor_parcela_2: pedido.valorParcela2,
-        motivo_recusa_cancelamento: pedido.motivoRecusaCancelamento,
+        ...acaoPedido(pedido),
+        mensagemWhatsApp: `Olá! O pedido nº ${pedido.numPedido} foi cancelado. Motivo: ${motivo}`,
       };
     });
+  }
+
+  private async alterarStatus(
+    manager: EntityManager,
+    pedido: Pedido,
+    status: StatusPedido,
+    motivo: string | null = null,
+  ): Promise<void> {
+    const id = pedido.id;
+    const alteracoes = motivo === null ? { status } : { status, motivoRecusaCancelamento: motivo };
+    const { affected } = await manager.update(Pedido, { id, status: pedido.status }, alteracoes);
+    if (affected !== 1) {
+      throw conflito('transicao_invalida', 'O status do pedido mudou. Consulte o pedido antes de tentar novamente');
+    }
+
+    await manager.insert(HistoricoStatus, {
+      pedido: { id },
+      status,
+      motivo,
+      dataMudanca: () => 'clock_timestamp()',
+    });
+    Object.assign(pedido, alteracoes);
   }
 
   private cents(valor: number): number {
