@@ -2,7 +2,10 @@ import { ApiProperty } from '@nestjs/swagger';
 import { StatusPedido } from '../pedidos/entities/enums.js';
 
 export class AgendaDiaDto {
-  @ApiProperty({ example: '2026-11-20' })
+  @ApiProperty({
+    example: '2026-11-20',
+    description: 'Data de despacho: data de entrega prevista menos o prazo do frete.',
+  })
   data!: string;
   @ApiProperty({ enum: ['disponivel', 'com_entrega', 'bloqueada'] })
   estado!: string;
@@ -50,6 +53,14 @@ export class AgendaPedidoDto {
   cliente!: AgendaClienteDto;
   @ApiProperty({ enum: StatusPedido })
   status!: StatusPedido;
+  @ApiProperty({
+    format: 'date',
+    example: '2026-11-20',
+    description: 'Data de despacho: data de entrega prevista menos o prazo do frete.',
+  })
+  data_despacho!: string;
+  @ApiProperty({ format: 'date', example: '2026-11-25' })
+  data_entrega!: string;
   @ApiProperty({ type: AgendaEntregaDto })
   entrega!: AgendaEntregaDto;
 }
