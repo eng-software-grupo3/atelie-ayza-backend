@@ -39,6 +39,7 @@ function serviceWithRepository(
       {} as never,
       {} as never,
       options.estoque as never,
+      {} as never,
     ),
     dataSource,
   };
