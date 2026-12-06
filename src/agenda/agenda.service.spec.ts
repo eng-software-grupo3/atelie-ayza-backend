@@ -4,20 +4,29 @@ import { AgendaService } from './agenda.service.js';
 
 function setup() {
   const ocupado = { find: vi.fn(), upsert: vi.fn(), delete: vi.fn() };
-  const pedidos = { find: vi.fn() };
+  const queryBuilder = {
+    select: vi.fn().mockReturnThis(),
+    leftJoinAndSelect: vi.fn().mockReturnThis(),
+    where: vi.fn().mockReturnThis(),
+    andWhere: vi.fn().mockReturnThis(),
+    orderBy: vi.fn().mockReturnThis(),
+    getRawMany: vi.fn().mockResolvedValue([]),
+    getMany: vi.fn().mockResolvedValue([]),
+  };
+  const pedidos = { createQueryBuilder: vi.fn().mockReturnValue(queryBuilder) };
   const service = new AgendaService(ocupado as never, pedidos as never);
-  return { service, ocupado, pedidos };
+  return { service, ocupado, pedidos, queryBuilder };
 }
 
 describe('AgendaService', () => {
   describe('calendar', () => {
     it('classifica cada dia do mês', async () => {
-      const { service, ocupado, pedidos } = setup();
+      const { service, ocupado, queryBuilder } = setup();
       ocupado.find.mockResolvedValue([{ data: '2026-11-20' }, { data: '2026-11-25' }]);
-      pedidos.find.mockResolvedValue([
-        { dataEntregaPrevista: '2026-11-20' },
-        { dataEntregaPrevista: '2026-11-20' },
-        { dataEntregaPrevista: '2026-11-10' },
+      queryBuilder.getRawMany.mockResolvedValue([
+        { data_despacho: '2026-11-20' },
+        { data_despacho: '2026-11-20' },
+        { data_despacho: '2026-11-10' },
       ]);
 
       const result = await service.calendar('2026-11');
@@ -29,12 +38,20 @@ describe('AgendaService', () => {
       expect(dia('2026-11-10')).toEqual({ data: '2026-11-10', estado: 'com_entrega', qtd_pedidos: 1 });
       expect(dia('2026-11-20')).toEqual({ data: '2026-11-20', estado: 'bloqueada', qtd_pedidos: 2 });
       expect(dia('2026-11-25')).toEqual({ data: '2026-11-25', estado: 'bloqueada', qtd_pedidos: 0 });
+      expect(queryBuilder.where).toHaveBeenCalledWith(
+        'pedido.dataEntregaPrevista - pedido.prazoFreteDias BETWEEN :first AND :last',
+        { first: '2026-11-01', last: '2026-11-30' },
+      );
+      expect(queryBuilder.select).toHaveBeenCalledWith(
+        "to_char(pedido.dataEntregaPrevista - pedido.prazoFreteDias, 'YYYY-MM-DD')",
+        'data_despacho',
+      );
     });
 
     it('respeita ano bissexto', async () => {
-      const { service, ocupado, pedidos } = setup();
+      const { service, ocupado, queryBuilder } = setup();
       ocupado.find.mockResolvedValue([]);
-      pedidos.find.mockResolvedValue([]);
+      queryBuilder.getRawMany.mockResolvedValue([]);
       expect((await service.calendar('2028-02')).dias).toHaveLength(29);
       expect((await service.calendar('2027-02')).dias).toHaveLength(28);
     });
@@ -50,11 +67,12 @@ describe('AgendaService', () => {
 
   describe('ordersOn', () => {
     it('devolve só os campos do contrato', async () => {
-      const { service, pedidos } = setup();
-      pedidos.find.mockResolvedValue([
+      const { service, pedidos, queryBuilder } = setup();
+      queryBuilder.getMany.mockResolvedValue([
         {
           id: 'p1',
           numPedido: 12,
+          dataEntregaPrevista: '2026-11-25',
           modalidadeFrete: 'sedex',
           cliente: { id: 'u1', nome: 'Ana', idGoogle: 'segredo', email: 'a@a.com' },
           status: 'em_producao',
@@ -71,6 +89,8 @@ describe('AgendaService', () => {
           num_pedido: 12,
           cliente: { id: 'u1', nome: 'Ana' },
           status: 'em_producao',
+          data_despacho: '2026-11-20',
+          data_entrega: '2026-11-25',
           entrega: {
             modalidade_frete: 'sedex',
             endereco: {
@@ -80,6 +100,14 @@ describe('AgendaService', () => {
           },
         },
       ]);
+      expect(pedidos.createQueryBuilder).toHaveBeenCalledWith('pedido');
+      expect(queryBuilder.leftJoinAndSelect).toHaveBeenCalledWith('pedido.cliente', 'cliente');
+      expect(queryBuilder.leftJoinAndSelect).toHaveBeenCalledWith('pedido.endereco', 'endereco');
+      expect(queryBuilder.where).toHaveBeenCalledWith(
+        'pedido.dataEntregaPrevista - pedido.prazoFreteDias = :data',
+        { data: '2026-11-20' },
+      );
+      expect(queryBuilder.orderBy).toHaveBeenCalledWith('pedido.numPedido', 'ASC');
     });
 
     it.each(['2026-02-30', '2026-13-01', '20-11-2026', '', undefined])(
