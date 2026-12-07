@@ -10,6 +10,7 @@ import { AgendaModule } from './agenda/agenda.module.js';
 import { PedidosModule } from './pedidos/pedidos.module.js';
 import { EstoqueModule } from './estoque/estoque.module.js';
 import { AuthModule } from './auth/auth.module.js';
+import { DashboardModule } from './dashboard/dashboard.module.js';
 
 @Module({
   imports: [
@@ -26,6 +27,7 @@ import { AuthModule } from './auth/auth.module.js';
       }),
     }),
     CatalogoModule,
+    DashboardModule,
     PessoasModule,
     AgendaModule,
     PedidosModule,

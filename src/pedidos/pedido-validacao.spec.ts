@@ -17,13 +17,9 @@ const conjuntoValido = () => ({
 });
 
 const enderecoValido = () => ({
-  cep: '58400-000',
-  rua: ' Rua das Flores ',
+  cep: '58400-100',
   numero: '10',
   complemento: '',
-  bairro: 'Centro',
-  cidade: 'Campina Grande',
-  estado: 'pb',
 });
 
 const corpoValido = () => ({
@@ -42,26 +38,20 @@ const comCima = (alteracao: object) => comConjunto({ cima: { ...conjunto.cima, .
 const comBaixo = (alteracao: object) => comConjunto({ baixo: { ...conjunto.baixo, ...alteracao } });
 const comCoordenada = (alteracao: object) =>
   comCima({ aderecos: [{ ...aderecoValido(), ...alteracao }] });
+const NOME_FOTO_VALIDO = '00000000-0000-4000-8000-0000000000a1.png';
 
 describe('validarCriarPedido', () => {
   it('normaliza um corpo válido', () => {
     expect(validarCriarPedido(corpoValido())).toEqual({
       telefone: '83999990000',
-      endereco: {
-        cep: '58400000',
-        rua: 'Rua das Flores',
-        numero: '10',
-        complemento: null,
-        bairro: 'Centro',
-        cidade: 'Campina Grande',
-        estado: 'PB',
-      },
+      endereco: { cep: '58400100', numero: '10', complemento: null, rua: null, bairro: null },
       modalidadeFrete: 'padrao',
       dataEntregaPrevista: '2026-11-27',
       conjuntos: [
         {
           idTecido: ID_TECIDO,
           observacao: 'Busto 94cm',
+          fotoCliente: null,
           cima: {
             idModelo: ID_MODELO_CIMA,
             tamanho: 'M',
@@ -78,16 +68,41 @@ describe('validarCriarPedido', () => {
     expect(validarCriarPedido(corpo).conjuntos).toHaveLength(6);
   });
 
-  it('ignora campos extras como preços e status', () => {
-    const corpo = { ...corpoValido(), preco_final: 1, status: 'concluido' };
+  it('ignora campos extras como preços, status, cidade e estado', () => {
+    const corpo = {
+      ...corpoValido(),
+      preco_final: 1,
+      status: 'concluido',
+      endereco: { ...enderecoValido(), cidade: 'Floriano', estado: 'PI' },
+    };
     const result = validarCriarPedido(corpo);
     expect(result).not.toHaveProperty('preco_final');
     expect(result).not.toHaveProperty('status');
+    expect(result.endereco).not.toHaveProperty('cidade');
+    expect(result.endereco).not.toHaveProperty('estado');
+  });
+
+  it('mantém rua e bairro enviados, sem espaços nas pontas', () => {
+    const corpo = comEndereco({ rua: ' Rua J ', bairro: ' Bom Lugar ' });
+    expect(validarCriarPedido(corpo).endereco).toMatchObject({ rua: 'Rua J', bairro: 'Bom Lugar' });
+  });
+
+  it.each(['s/n', 'S/N', 'sn'])('normaliza o número "%s" para S/N', (numero) => {
+    expect(validarCriarPedido(comEndereco({ numero })).endereco.numero).toBe('S/N');
   });
 
   it('lança BadRequestException com o nome do campo', () => {
     expect(() => validarCriarPedido({ ...base, telefone: '123' })).toThrow(BadRequestException);
     expect(() => validarCriarPedido({ ...base, telefone: '123' })).toThrow('telefone inválido');
+  });
+
+  it('aceita o nome de foto devolvido pelo upload', () => {
+    const corpo = comConjunto({ foto_cliente: NOME_FOTO_VALIDO });
+    expect(validarCriarPedido(corpo).conjuntos[0].fotoCliente).toBe(NOME_FOTO_VALIDO);
+  });
+
+  it.each(['', null, undefined])('foto_cliente vazio (%s) vira nulo', (valor) => {
+    expect(validarCriarPedido(comConjunto({ foto_cliente: valor })).conjuntos[0].fotoCliente).toBeNull();
   });
 
   const casos: Array<[string, unknown, string]> = [
@@ -96,11 +111,10 @@ describe('validarCriarPedido', () => {
     ['telefone com letras', { ...base, telefone: '83abc9999' }, 'telefone'],
     ['cep com 7 dígitos', comEndereco({ cep: '5840000' }), 'endereco.cep'],
     ['cep com letras', comEndereco({ cep: '5840A-000' }), 'endereco.cep'],
-    ['estado inexistente', comEndereco({ estado: 'XX' }), 'endereco.estado'],
-    ['estado com 3 letras', comEndereco({ estado: 'PBB' }), 'endereco.estado'],
-    ['rua vazia', comEndereco({ rua: '  ' }), 'endereco.rua'],
+    ['rua muito longa', comEndereco({ rua: 'x'.repeat(151) }), 'endereco.rua'],
+    ['bairro muito longo', comEndereco({ bairro: 'x'.repeat(101) }), 'endereco.bairro'],
     ['numero ausente', comEndereco({ numero: undefined }), 'endereco.numero'],
-    ['complemento muito longo', comEndereco({ complemento: 'x'.repeat(101) }), 'endereco.complemento'],
+    ['complemento muito longo', comEndereco({ complemento: 'x'.repeat(251) }), 'endereco.complemento'],
     ['modalidade inexistente', { ...base, modalidade_frete: 'retirada' }, 'modalidade_frete'],
     ['data inexistente', { ...base, data_entrega_prevista: '2026-02-30' }, 'data_entrega_prevista'],
     ['data em outro formato', { ...base, data_entrega_prevista: '27/11/2026' }, 'data_entrega_prevista'],
@@ -121,6 +135,13 @@ describe('validarCriarPedido', () => {
       comCima({ aderecos: Array.from({ length: 31 }, aderecoValido) }),
       'conjuntos[0].cima.aderecos',
     ],
+    ['foto_cliente com caminho', comConjunto({ foto_cliente: '../x.png' }), 'conjuntos[0].foto_cliente'],
+    [
+      'foto_cliente com extensão não permitida',
+      comConjunto({ foto_cliente: '00000000-0000-4000-8000-0000000000a1.exe' }),
+      'conjuntos[0].foto_cliente',
+    ],
+    ['foto_cliente numérico', comConjunto({ foto_cliente: 5 }), 'conjuntos[0].foto_cliente'],
   ];
 
   it.each(casos)('rejeita %s', (_nome, corpo, campo) => {
