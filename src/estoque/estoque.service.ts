@@ -39,7 +39,7 @@ export class EstoqueService {
     }
 
     const tecidosBloqueados = new Map<string, Tecido>();
-    for (const id of [...tecidos.keys()].sort()) {
+    for (const id of [...tecidos.keys()].sort((a, b) => a.localeCompare(b))) {
       const consumo = tecidos.get(id)!;
       const tecido = await manager.findOne(Tecido, {
         where: { id },
@@ -58,7 +58,7 @@ export class EstoqueService {
     }
 
     const aderecosBloqueados = new Map<string, Adereco>();
-    for (const id of [...aderecos.keys()].sort()) {
+    for (const id of [...aderecos.keys()].sort((a, b) => a.localeCompare(b))) {
       const consumo = aderecos.get(id)!;
       const adereco = await manager.findOne(Adereco, {
         where: { id },
@@ -76,7 +76,7 @@ export class EstoqueService {
       aderecosBloqueados.set(id, adereco);
     }
 
-    for (const id of [...tecidos.keys()].sort()) {
+    for (const id of [...tecidos.keys()].sort((a, b) => a.localeCompare(b))) {
       const consumo = tecidos.get(id)!;
       const tecido = tecidosBloqueados.get(id)!;
       tecido.quantidadeM = Number(
@@ -93,7 +93,7 @@ export class EstoqueService {
       });
     }
 
-    for (const id of [...aderecos.keys()].sort()) {
+    for (const id of [...aderecos.keys()].sort((a, b) => a.localeCompare(b))) {
       const consumo = aderecos.get(id)!;
       const adereco = aderecosBloqueados.get(id)!;
       adereco.quantidade -= consumo.quantidade;
