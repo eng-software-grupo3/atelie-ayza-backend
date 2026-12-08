@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { StatusPedido } from '../pedidos/entities/enums.js';
+import { StatusPedido } from '../../pedidos/entities/enums.js';
 
 export class AgendaDiaDto {
   @ApiProperty({

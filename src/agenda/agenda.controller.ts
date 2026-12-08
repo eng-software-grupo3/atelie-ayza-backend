@@ -7,7 +7,7 @@ import { AdminGuard, JwtAuthGuard } from '../auth/auth.guards.js';
 import { AgendaService } from './agenda.service.js';
 import {
   AgendaBloqueioDto, AgendaMesDto, AgendaPedidoDto, UpdateAgendaBloqueadaDto,
-} from './agenda.dto.js';
+} from './dto/agenda.dto.js';
 
 @ApiTags('agenda')
 @Controller('api/gestao/agenda')

@@ -8,7 +8,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/auth.guards.js';
-import { DatasDisponiveisDto } from './datas-disponiveis.dto.js';
+import { DatasDisponiveisDto } from './dto/datas-disponiveis.dto.js';
 import { DatasDisponiveisService } from './datas-disponiveis.service.js';
 
 @ApiTags('agenda')

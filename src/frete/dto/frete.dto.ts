@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { ModalidadeFrete } from '../pedidos/entities/enums.js';
+import { ModalidadeFrete } from '../../pedidos/entities/enums.js';
 
 export class EnderecoCotacaoDto {
   @ApiProperty({ type: String, nullable: true })

@@ -4,7 +4,7 @@ import {
 } from '@nestjs/swagger';
 import { CurrentUser, JwtAuthGuard } from '../auth/auth.guards.js';
 import { Usuario } from '../pessoas/entities/usuario.entity.js';
-import { CriarPedidoDto, PedidoCriadoDto, PedidoDetalheDto, PedidoListaDto } from './pedidos.dto.js';
+import { CriarPedidoDto, PedidoCriadoDto, PedidoDetalheDto, PedidoListaDto } from './dto/pedidos.dto.js';
 import { PedidosService } from './pedidos.service.js';
 
 @ApiTags('pedidos')

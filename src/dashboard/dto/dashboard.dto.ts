@@ -1,4 +1,4 @@
-import { StatusPedido } from '../pedidos/entities/enums.js';
+import { StatusPedido } from '../../pedidos/entities/enums.js';
 import { ApiProperty } from '@nestjs/swagger';
 
 export const DASHBOARD_STATUS = [

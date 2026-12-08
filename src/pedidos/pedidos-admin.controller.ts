@@ -17,7 +17,7 @@ import {
   PedidoCanceladoDto,
   RecusarPedidoDto,
   PedidoGestaoQueryDto,
-} from './pedidos.dto.js';
+} from './dto/pedidos.dto.js';
 import { PedidosService } from './pedidos.service.js';
 
 @ApiTags('gestao-pedidos')
