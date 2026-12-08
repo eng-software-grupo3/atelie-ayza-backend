@@ -1,4 +1,12 @@
-import { Check, Column, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn, type Relation } from 'typeorm';
+import {
+  Check,
+  Column,
+  Entity,
+  JoinColumn,
+  ManyToOne,
+  PrimaryGeneratedColumn,
+  type Relation,
+} from 'typeorm';
 import { Adereco } from '../../catalogo/entities/adereco.entity.js';
 import { Peca } from './peca.entity.js';
 
@@ -11,7 +19,10 @@ export class AderecoPeca {
   @PrimaryGeneratedColumn('uuid')
   id!: string;
 
-  @ManyToOne(() => Peca, (p) => p.adereco, { nullable: false, onDelete: 'RESTRICT' })
+  @ManyToOne(() => Peca, (p) => p.adereco, {
+    nullable: false,
+    onDelete: 'RESTRICT',
+  })
   @JoinColumn({ name: 'id_peca' })
   peca!: Relation<Peca>;
 

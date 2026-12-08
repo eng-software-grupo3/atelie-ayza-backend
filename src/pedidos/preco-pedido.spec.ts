@@ -68,8 +68,15 @@ describe('calcularPrecoPedido', () => {
     expect(calcularPrecoPedido([flutuante], 0).conjuntos).toEqual([1.45]);
   });
 
-  it.each([-1, Number.NaN, Number.POSITIVE_INFINITY])('rejeita valor inválido (%s)', (valor) => {
-    expect(() => calcularPrecoPedido([{ ...semAderecos, valorCima: valor }], 0)).toThrow(RangeError);
-    expect(() => calcularPrecoPedido([semAderecos], valor)).toThrow(RangeError);
-  });
+  it.each([-1, Number.NaN, Number.POSITIVE_INFINITY])(
+    'rejeita valor inválido (%s)',
+    (valor) => {
+      expect(() =>
+        calcularPrecoPedido([{ ...semAderecos, valorCima: valor }], 0),
+      ).toThrow(RangeError);
+      expect(() => calcularPrecoPedido([semAderecos], valor)).toThrow(
+        RangeError,
+      );
+    },
+  );
 });

@@ -1,4 +1,4 @@
-import { StatusPedido } from '../pedidos/entities/enums.js';
+import { StatusPedido } from '../../pedidos/entities/enums.js';
 import { ApiProperty } from '@nestjs/swagger';
 
 export const DASHBOARD_STATUS = [
@@ -10,7 +10,10 @@ export const DASHBOARD_STATUS = [
   StatusPedido.CONCLUIDO,
 ] as const;
 
-export class PedidosPorStatusDto implements Record<(typeof DASHBOARD_STATUS)[number], number> {
+export class PedidosPorStatusDto implements Record<
+  (typeof DASHBOARD_STATUS)[number],
+  number
+> {
   @ApiProperty({ type: Number })
   em_analise!: number;
   @ApiProperty({ type: Number })

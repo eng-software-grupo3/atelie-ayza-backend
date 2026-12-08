@@ -7,7 +7,10 @@ describe('AgendaController', () => {
 
   it('delega o calendário ao service', async () => {
     service.calendar.mockResolvedValue({ mes: '2026-11', dias: [] });
-    expect(await controller.calendar('2026-11')).toEqual({ mes: '2026-11', dias: [] });
+    expect(await controller.calendar('2026-11')).toEqual({
+      mes: '2026-11',
+      dias: [],
+    });
     expect(service.calendar).toHaveBeenCalledWith('2026-11');
   });
 
@@ -19,7 +22,10 @@ describe('AgendaController', () => {
 
   it('delega o bloqueio ao service', async () => {
     const body = { bloqueada: true };
-    service.setBlocked.mockResolvedValue({ data: '2026-11-20', bloqueada: true });
+    service.setBlocked.mockResolvedValue({
+      data: '2026-11-20',
+      bloqueada: true,
+    });
     await controller.setBlocked('2026-11-20', body);
     expect(service.setBlocked).toHaveBeenCalledWith('2026-11-20', body);
   });

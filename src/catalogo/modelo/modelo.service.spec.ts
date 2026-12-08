@@ -1,8 +1,4 @@
-
-import {
-  BadRequestException,
-  NotFoundException,
-} from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Modelo, ParteModelo } from '../entities/modelo.entity.js';
 import { ModeloService } from './modelo.service.js';
@@ -29,19 +25,18 @@ describe('ModeloService', () => {
       find: vi.fn(async ({ where }) =>
         rows.filter((row) =>
           Object.entries(where).every(
-            ([key, value]) =>
-              (row as any)[key] === value,
+            ([key, value]) => (row as any)[key] === value,
           ),
         ),
       ),
 
-      findOneBy: vi.fn(async (where) =>
-        rows.find((row) =>
-          Object.entries(where).every(
-            ([key, value]) =>
-              (row as any)[key] === value,
-          ),
-        ) ?? null,
+      findOneBy: vi.fn(
+        async (where) =>
+          rows.find((row) =>
+            Object.entries(where).every(
+              ([key, value]) => (row as any)[key] === value,
+            ),
+          ) ?? null,
       ),
 
       create: vi.fn((data) => ({
@@ -112,9 +107,9 @@ describe('ModeloService', () => {
     [{ ...validData, metragem_media_m: '100000000' }],
     [{ ...validData, svg_url: '' }],
   ])('rejects invalid create payloads', async (payload) => {
-    await expect(
-      service.create(payload as any),
-    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.create(payload as any)).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
 
     expect(rows).toHaveLength(0);
   });
@@ -168,9 +163,7 @@ describe('ModeloService', () => {
   });
 
   it('throws NotFoundException when model does not exist', async () => {
-    await expect(
-      service.get(ID),
-    ).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.get(ID)).rejects.toBeInstanceOf(NotFoundException);
   });
 
   it('updates model data without changing protected fields', async () => {
@@ -201,9 +194,9 @@ describe('ModeloService', () => {
   it('rejects invalid update data', async () => {
     await service.create(validData);
 
-    await expect(
-      service.update(ID, { valor: -10 }),
-    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.update(ID, { valor: -10 })).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
 
     expect(rows[0].valor).toBe(40);
   });
@@ -262,9 +255,7 @@ describe('ModeloService', () => {
   });
 
   it('does not delete a non-existing model', async () => {
-    await expect(
-      service.remove(ID),
-    ).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.remove(ID)).rejects.toBeInstanceOf(NotFoundException);
   });
 
   it('does not allow access to an already deleted model', async () => {
@@ -272,8 +263,6 @@ describe('ModeloService', () => {
 
     rows[0].excluido = true;
 
-    await expect(
-      service.get(ID),
-    ).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.get(ID)).rejects.toBeInstanceOf(NotFoundException);
   });
 });

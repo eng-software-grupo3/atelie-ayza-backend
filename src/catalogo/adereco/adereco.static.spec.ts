@@ -17,7 +17,9 @@ describe('adereco static assets', () => {
 
   beforeEach(async () => {
     directory = await mkdtemp(join(tmpdir(), 'aderecos-static-'));
-    app = await NestFactory.create<NestExpressApplication>(StaticTestModule, { logger: false });
+    app = await NestFactory.create<NestExpressApplication>(StaticTestModule, {
+      logger: false,
+    });
     configureAderecoStaticAssets(app, directory);
     await app.init();
   });

@@ -1,4 +1,8 @@
-import { BadRequestException, Logger, ServiceUnavailableException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CepService } from './cep.service.js';
 
@@ -15,7 +19,13 @@ const campina = {
   localidade: 'Campina Grande',
   uf: 'PB',
 };
-const floriano = { cep: '64800-000', logradouro: '', bairro: '', localidade: 'Floriano', uf: 'PI' };
+const floriano = {
+  cep: '64800-000',
+  logradouro: '',
+  bairro: '',
+  localidade: 'Floriano',
+  uf: 'PI',
+};
 
 describe('CepService', () => {
   let fetchMock: ReturnType<typeof vi.fn>;
@@ -60,17 +70,26 @@ describe('CepService', () => {
     });
   });
 
-  it.each([true, 'true'])('CEP inexistente (erro = %s) devolve 400', async (erro) => {
-    fetchMock.mockResolvedValue(resposta({ erro }));
-    const service = new CepService();
-    await expect(service.consultar('99999999')).rejects.toBeInstanceOf(BadRequestException);
-    await expect(service.consultar('99999999')).rejects.toThrow('CEP não encontrado');
-  });
+  it.each([true, 'true'])(
+    'CEP inexistente (erro = %s) devolve 400',
+    async (erro) => {
+      fetchMock.mockResolvedValue(resposta({ erro }));
+      const service = new CepService();
+      await expect(service.consultar('99999999')).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+      await expect(service.consultar('99999999')).rejects.toThrow(
+        'CEP não encontrado',
+      );
+    },
+  );
 
   it.each(['5840000', '5840A-000', '', undefined, 58400000])(
     'rejeita CEP em formato inválido (%s) sem consultar o ViaCEP',
     async (cep) => {
-      await expect(new CepService().consultar(cep)).rejects.toThrow('cep inválido');
+      await expect(new CepService().consultar(cep)).rejects.toThrow(
+        'cep inválido',
+      );
       expect(fetchMock).not.toHaveBeenCalled();
     },
   );
@@ -115,9 +134,9 @@ describe('CepService', () => {
       fetchMock.mockResolvedValue(
         resposta({ localidade: 'Campina Grande', uf }),
       );
-      await expect(new CepService().consultar('58400000')).rejects.toBeInstanceOf(
-        ServiceUnavailableException,
-      );
+      await expect(
+        new CepService().consultar('58400000'),
+      ).rejects.toBeInstanceOf(ServiceUnavailableException);
     },
   );
 
@@ -125,9 +144,11 @@ describe('CepService', () => {
     fetchMock.mockResolvedValue(
       resposta({ localidade: 'Campina Grande', uf: 'pb' }),
     );
-    await expect(new CepService().consultar('58400000')).resolves.toMatchObject({
-      estado: 'PB',
-    });
+    await expect(new CepService().consultar('58400000')).resolves.toMatchObject(
+      {
+        estado: 'PB',
+      },
+    );
   });
 
   it('reaproveita o cache na segunda consulta do mesmo CEP', async () => {
@@ -151,10 +172,16 @@ describe('CepService', () => {
   });
 
   it('não guarda falhas no cache', async () => {
-    fetchMock.mockRejectedValueOnce(new Error('rede')).mockResolvedValueOnce(resposta(campina));
+    fetchMock
+      .mockRejectedValueOnce(new Error('rede'))
+      .mockResolvedValueOnce(resposta(campina));
     const service = new CepService();
-    await expect(service.consultar('58400000')).rejects.toBeInstanceOf(ServiceUnavailableException);
-    await expect(service.consultar('58400000')).resolves.toMatchObject({ cidade: 'Campina Grande' });
+    await expect(service.consultar('58400000')).rejects.toBeInstanceOf(
+      ServiceUnavailableException,
+    );
+    await expect(service.consultar('58400000')).resolves.toMatchObject({
+      cidade: 'Campina Grande',
+    });
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });

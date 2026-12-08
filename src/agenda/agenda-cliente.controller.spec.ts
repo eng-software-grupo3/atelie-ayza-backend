@@ -15,7 +15,10 @@ describe('AgendaClienteController', () => {
   });
 
   it('exige usuário autenticado, mas não administradora', () => {
-    const guards = Reflect.getMetadata('__guards__', AgendaClienteController) as unknown[];
+    const guards = Reflect.getMetadata(
+      '__guards__',
+      AgendaClienteController,
+    ) as unknown[];
     expect(guards).toContain(JwtAuthGuard);
     expect(guards).not.toContain(AdminGuard);
   });

@@ -15,7 +15,10 @@ describe('FreteController', () => {
   });
 
   it('exige usuário autenticado, mas não administradora', () => {
-    const guards = Reflect.getMetadata('__guards__', FreteController) as unknown[];
+    const guards = Reflect.getMetadata(
+      '__guards__',
+      FreteController,
+    ) as unknown[];
     expect(guards).toContain(JwtAuthGuard);
     expect(guards).not.toContain(AdminGuard);
   });

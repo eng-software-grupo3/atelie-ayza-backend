@@ -1,8 +1,15 @@
-import { BadRequestException, InternalServerErrorException } from '@nestjs/common';
+import {
+  BadRequestException,
+  InternalServerErrorException,
+} from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 import { DatasDisponiveisService } from './datas-disponiveis.service.js';
 
-type Opcoes = { minima?: string; bloqueadas?: string[]; prazoConfeccao?: string | undefined };
+type Opcoes = {
+  minima?: string;
+  bloqueadas?: string[];
+  prazoConfeccao?: string | undefined;
+};
 
 function setup(opcoes: Opcoes = {}) {
   const { minima = '2026-12-05', bloqueadas = [] } = opcoes;
@@ -11,9 +18,14 @@ function setup(opcoes: Opcoes = {}) {
     query: vi.fn(async () => [{ minima }]),
   };
   const config = {
-    get: vi.fn(() => ('prazoConfeccao' in opcoes ? opcoes.prazoConfeccao : '3')),
+    get: vi.fn(() =>
+      'prazoConfeccao' in opcoes ? opcoes.prazoConfeccao : '3',
+    ),
   };
-  const service = new DatasDisponiveisService(ocupado as never, config as never);
+  const service = new DatasDisponiveisService(
+    ocupado as never,
+    config as never,
+  );
   return { service, ocupado, config };
 }
 
@@ -21,7 +33,8 @@ describe('DatasDisponiveisService', () => {
   it('marca indisponíveis os dias antes da data mínima e disponíveis a partir dela', async () => {
     const { service } = setup({ minima: '2026-12-05' });
     const result = await service.listar('2026-12', '7');
-    const dia = (data: string) => result.dias.find((d) => d.data === data)?.disponivel;
+    const dia = (data: string) =>
+      result.dias.find((d) => d.data === data)?.disponivel;
 
     expect(result.mes).toBe('2026-12');
     expect(result.data_minima).toBe('2026-12-05');
@@ -33,23 +46,46 @@ describe('DatasDisponiveisService', () => {
   });
 
   it('dia bloqueado pela gestora fica indisponível mesmo depois da data mínima', async () => {
-    const { service } = setup({ minima: '2026-12-05', bloqueadas: ['2026-12-10'] });
+    const { service } = setup({
+      minima: '2026-12-05',
+      bloqueadas: ['2026-12-10'],
+    });
     const result = await service.listar('2026-12', '7');
-    const dia = (data: string) => result.dias.find((d) => d.data === data)?.disponivel;
+    const dia = (data: string) =>
+      result.dias.find((d) => d.data === data)?.disponivel;
 
     expect(dia('2026-12-10')).toBe(false);
     expect(dia('2026-12-11')).toBe(true);
   });
 
   it('bloqueada só é verdadeira quando a gestora bloqueou, mesmo antes da data mínima', async () => {
-    const { service } = setup({ minima: '2026-12-05', bloqueadas: ['2026-12-02', '2026-12-10'] });
+    const { service } = setup({
+      minima: '2026-12-05',
+      bloqueadas: ['2026-12-02', '2026-12-10'],
+    });
     const result = await service.listar('2026-12', '7');
     const dia = (data: string) => result.dias.find((d) => d.data === data);
 
-    expect(dia('2026-12-02')).toEqual({ data: '2026-12-02', disponivel: false, bloqueada: true });
-    expect(dia('2026-12-03')).toEqual({ data: '2026-12-03', disponivel: false, bloqueada: false });
-    expect(dia('2026-12-10')).toEqual({ data: '2026-12-10', disponivel: false, bloqueada: true });
-    expect(dia('2026-12-11')).toEqual({ data: '2026-12-11', disponivel: true, bloqueada: false });
+    expect(dia('2026-12-02')).toEqual({
+      data: '2026-12-02',
+      disponivel: false,
+      bloqueada: true,
+    });
+    expect(dia('2026-12-03')).toEqual({
+      data: '2026-12-03',
+      disponivel: false,
+      bloqueada: false,
+    });
+    expect(dia('2026-12-10')).toEqual({
+      data: '2026-12-10',
+      disponivel: false,
+      bloqueada: true,
+    });
+    expect(dia('2026-12-11')).toEqual({
+      data: '2026-12-11',
+      disponivel: true,
+      bloqueada: false,
+    });
   });
 
   it('mês inteiro antes da data mínima: nenhum dia disponível', async () => {
@@ -96,13 +132,20 @@ describe('DatasDisponiveisService', () => {
     expect((await service.listar('2027-02', '0')).dias).toHaveLength(28);
   });
 
-  it.each(['2026-13', '2026-1', '2026-11-01', '1999-12', '', undefined, 202611])(
-    'rejeita mes inválido (%s)',
-    async (mes) => {
-      const { service } = setup();
-      await expect(service.listar(mes, '7')).rejects.toBeInstanceOf(BadRequestException);
-    },
-  );
+  it.each([
+    '2026-13',
+    '2026-1',
+    '2026-11-01',
+    '1999-12',
+    '',
+    undefined,
+    202611,
+  ])('rejeita mes inválido (%s)', async (mes) => {
+    const { service } = setup();
+    await expect(service.listar(mes, '7')).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+  });
 
   it.each([undefined, '', '-1', '61', '1.5', 'abc', 7])(
     'rejeita prazo_frete_dias inválido (%s)',
@@ -116,8 +159,12 @@ describe('DatasDisponiveisService', () => {
 
   it('não consulta o banco quando um parâmetro é inválido', async () => {
     const { service, ocupado } = setup();
-    await expect(service.listar('2026-13', '7')).rejects.toBeInstanceOf(BadRequestException);
-    await expect(service.listar('2026-12', 'abc')).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.listar('2026-13', '7')).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+    await expect(service.listar('2026-12', 'abc')).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
     expect(ocupado.query).not.toHaveBeenCalled();
     expect(ocupado.find).not.toHaveBeenCalled();
   });

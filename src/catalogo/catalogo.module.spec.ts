@@ -8,7 +8,9 @@ import { TecidoModule } from './tecido/tecido.module.js';
 
 describe('CatalogoModule', () => {
   it('imports a dedicated module for each catalog item type', () => {
-    expect(Reflect.getMetadata(MODULE_METADATA.IMPORTS, CatalogoModule)).toEqual(
+    expect(
+      Reflect.getMetadata(MODULE_METADATA.IMPORTS, CatalogoModule),
+    ).toEqual(
       expect.arrayContaining([ModeloModule, TecidoModule, AderecoModule]),
     );
   });

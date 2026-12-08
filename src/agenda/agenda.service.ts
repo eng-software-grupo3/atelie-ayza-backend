@@ -31,7 +31,8 @@ function assertDate(value: unknown): asserts value is string {
 @Injectable()
 export class AgendaService {
   constructor(
-    @InjectRepository(AgendaOcupado) private readonly ocupado: Repository<AgendaOcupado>,
+    @InjectRepository(AgendaOcupado)
+    private readonly ocupado: Repository<AgendaOcupado>,
     @InjectRepository(Pedido) private readonly pedidos: Repository<Pedido>,
   ) {}
 
@@ -48,15 +49,19 @@ export class AgendaService {
 
     const [bloqueadas, despachos] = await Promise.all([
       this.ocupado.find({ where: { data: Between(first, last) } }),
-      this.pedidos.createQueryBuilder('pedido')
+      this.pedidos
+        .createQueryBuilder('pedido')
         .select(
           "to_char(pedido.dataEntregaPrevista - pedido.prazoFreteDias, 'YYYY-MM-DD')",
           'data_despacho',
         )
-        .where('pedido.dataEntregaPrevista - pedido.prazoFreteDias BETWEEN :first AND :last', {
-          first,
-          last,
-        })
+        .where(
+          'pedido.dataEntregaPrevista - pedido.prazoFreteDias BETWEEN :first AND :last',
+          {
+            first,
+            last,
+          },
+        )
         .andWhere('pedido.status NOT IN (:...statuses)', { statuses: INATIVOS })
         .getRawMany<{ data_despacho: string }>(),
     ]);
@@ -64,13 +69,20 @@ export class AgendaService {
     const blocked = new Set(bloqueadas.map((b) => b.data));
     const counts = new Map<string, number>();
     for (const pedido of despachos) {
-      counts.set(pedido.data_despacho, (counts.get(pedido.data_despacho) ?? 0) + 1);
+      counts.set(
+        pedido.data_despacho,
+        (counts.get(pedido.data_despacho) ?? 0) + 1,
+      );
     }
 
     const dias = Array.from({ length: total }, (_, i) => {
       const data = `${mes}-${String(i + 1).padStart(2, '0')}`;
       const qtd = counts.get(data) ?? 0;
-      const estado = blocked.has(data) ? 'bloqueada' : qtd > 0 ? 'com_entrega' : 'disponivel';
+      const estado = blocked.has(data)
+        ? 'bloqueada'
+        : qtd > 0
+          ? 'com_entrega'
+          : 'disponivel';
       return { data, estado, qtd_pedidos: qtd };
     });
     return { mes, dias };
@@ -79,10 +91,13 @@ export class AgendaService {
   // RF-10: pedidos com despacho previsto em uma data
   async ordersOn(data: unknown) {
     assertDate(data);
-    const pedidos = await this.pedidos.createQueryBuilder('pedido')
+    const pedidos = await this.pedidos
+      .createQueryBuilder('pedido')
       .leftJoinAndSelect('pedido.cliente', 'cliente')
       .leftJoinAndSelect('pedido.endereco', 'endereco')
-      .where('pedido.dataEntregaPrevista - pedido.prazoFreteDias = :data', { data })
+      .where('pedido.dataEntregaPrevista - pedido.prazoFreteDias = :data', {
+        data,
+      })
       .andWhere('pedido.status NOT IN (:...statuses)', { statuses: INATIVOS })
       .orderBy('pedido.numPedido', 'ASC')
       .getMany();

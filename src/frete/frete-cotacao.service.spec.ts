@@ -56,7 +56,9 @@ describe('FreteCotacaoService', () => {
     'rejeita conjuntos inválido (%s) sem chamar nenhuma API externa',
     async (conjuntos) => {
       const { service, cep, frete } = setup();
-      await expect(service.cotar('58400000', conjuntos)).rejects.toThrow('conjuntos inválido');
+      await expect(service.cotar('58400000', conjuntos)).rejects.toThrow(
+        'conjuntos inválido',
+      );
       expect(cep.consultar).not.toHaveBeenCalled();
       expect(frete.cotar).not.toHaveBeenCalled();
     },
@@ -64,27 +66,39 @@ describe('FreteCotacaoService', () => {
 
   it('propaga o 400 de CEP inexistente sem cotar o frete', async () => {
     const { service, cep, frete } = setup();
-    cep.consultar.mockRejectedValue(new BadRequestException('CEP não encontrado'));
-    await expect(service.cotar('99999999', '1')).rejects.toThrow('CEP não encontrado');
+    cep.consultar.mockRejectedValue(
+      new BadRequestException('CEP não encontrado'),
+    );
+    await expect(service.cotar('99999999', '1')).rejects.toThrow(
+      'CEP não encontrado',
+    );
     expect(frete.cotar).not.toHaveBeenCalled();
   });
 
   it('propaga o 503 do serviço de CEP', async () => {
     const { service, cep } = setup();
-    cep.consultar.mockRejectedValue(new ServiceUnavailableException('Serviço de CEP indisponível'));
-    await expect(service.cotar('58400000', '1')).rejects.toBeInstanceOf(ServiceUnavailableException);
+    cep.consultar.mockRejectedValue(
+      new ServiceUnavailableException('Serviço de CEP indisponível'),
+    );
+    await expect(service.cotar('58400000', '1')).rejects.toBeInstanceOf(
+      ServiceUnavailableException,
+    );
   });
 
   it('devolve 503 quando o serviço de frete falha', async () => {
     const { service, frete } = setup();
     frete.cotar.mockRejectedValue(new Error('timeout'));
-    await expect(service.cotar('58400000', '1')).rejects.toBeInstanceOf(ServiceUnavailableException);
+    await expect(service.cotar('58400000', '1')).rejects.toBeInstanceOf(
+      ServiceUnavailableException,
+    );
   });
 
   it('mantém o erro HTTP lançado pelo serviço de frete', async () => {
     const { service, frete } = setup();
     frete.cotar.mockRejectedValue(new BadRequestException('CEP fora da área'));
-    await expect(service.cotar('58400000', '1')).rejects.toThrow('CEP fora da área');
+    await expect(service.cotar('58400000', '1')).rejects.toThrow(
+      'CEP fora da área',
+    );
   });
 
   it('devolve 400 quando nenhuma modalidade é atendida', async () => {

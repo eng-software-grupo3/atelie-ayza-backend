@@ -68,7 +68,10 @@ function indisponivel(): ServiceUnavailableException {
 @Injectable()
 export class CepService {
   private readonly logger = new Logger(CepService.name);
-  private readonly cache = new Map<string, { valor: EnderecoCep; expira: number }>();
+  private readonly cache = new Map<
+    string,
+    { valor: EnderecoCep; expira: number }
+  >();
 
   async consultar(cepInformado: unknown): Promise<EnderecoCep> {
     if (typeof cepInformado !== 'string' || !CEP.test(cepInformado.trim())) {
@@ -88,7 +91,9 @@ export class CepService {
     const estadoInformado = textoOuNulo(dados.uf);
     const estado = estadoInformado?.toUpperCase();
     if (!cidade || !estado || !UFS.has(estado)) {
-      this.logger.warn(`ViaCEP devolveu o CEP ${cep} com cidade ou UF inválida`);
+      this.logger.warn(
+        `ViaCEP devolveu o CEP ${cep} com cidade ou UF inválida`,
+      );
       throw indisponivel();
     }
 
@@ -112,10 +117,13 @@ export class CepService {
       });
       if (!resposta.ok) throw new Error(`ViaCEP respondeu ${resposta.status}`);
       const corpo: unknown = await resposta.json();
-      if (typeof corpo !== 'object' || corpo === null) throw new Error('resposta inesperada');
+      if (typeof corpo !== 'object' || corpo === null)
+        throw new Error('resposta inesperada');
       return corpo as RespostaViaCep;
     } catch (erro) {
-      this.logger.warn(`Falha ao consultar o ViaCEP: ${(erro as Error).message}`);
+      this.logger.warn(
+        `Falha ao consultar o ViaCEP: ${(erro as Error).message}`,
+      );
       throw indisponivel();
     }
   }

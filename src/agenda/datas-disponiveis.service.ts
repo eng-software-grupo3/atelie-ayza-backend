@@ -23,11 +23,15 @@ export type DatasDisponiveis = {
 @Injectable()
 export class DatasDisponiveisService {
   constructor(
-    @InjectRepository(AgendaOcupado) private readonly ocupado: Repository<AgendaOcupado>,
+    @InjectRepository(AgendaOcupado)
+    private readonly ocupado: Repository<AgendaOcupado>,
     private readonly config: ConfigService,
   ) {}
 
-  async listar(mesInformado: unknown, prazoInformado: unknown): Promise<DatasDisponiveis> {
+  async listar(
+    mesInformado: unknown,
+    prazoInformado: unknown,
+  ): Promise<DatasDisponiveis> {
     const mes = this.validarMes(mesInformado);
     const prazoFreteDias = this.validarPrazo(prazoInformado);
     const diasMinimos = this.prazoConfeccao() + prazoFreteDias;
@@ -45,9 +49,9 @@ export class DatasDisponiveisService {
     );
     const dataMinima = linhas[0].minima;
     const bloqueadas = new Set(
-      (await this.ocupado.find({ where: { data: Between(primeiro, ultimo) } })).map(
-        (b) => b.data,
-      ),
+      (
+        await this.ocupado.find({ where: { data: Between(primeiro, ultimo) } })
+      ).map((b) => b.data),
     );
     const dias = Array.from({ length: total }, (_, i) => {
       const data = `${mes}-${String(i + 1).padStart(2, '0')}`;

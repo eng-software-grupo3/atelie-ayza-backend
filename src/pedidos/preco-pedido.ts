@@ -27,8 +27,13 @@ function precoConjuntoCentavos(c: ConjuntoParaPreco): number {
   const modelos = centesimos(c.valorCima) + centesimos(c.valorBaixo);
   const metragem = centesimos(c.metragemCima) + centesimos(c.metragemBaixo);
   // centavos por metro × centésimos de metro ÷ 100, arredondado meio para cima
-  const tecido = Math.floor((centesimos(c.precoMetroTecido) * metragem + 50) / 100);
-  const aderecos = c.precosAderecos.reduce((soma, preco) => soma + centesimos(preco), 0);
+  const tecido = Math.floor(
+    (centesimos(c.precoMetroTecido) * metragem + 50) / 100,
+  );
+  const aderecos = c.precosAderecos.reduce(
+    (soma, preco) => soma + centesimos(preco),
+    0,
+  );
   return modelos + tecido + aderecos;
 }
 

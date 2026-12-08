@@ -9,7 +9,10 @@ import { FreteService } from './frete.service.js';
 @Module({
   imports: [AuthModule, CepModule],
   controllers: [FreteController],
-  providers: [FreteCotacaoService, { provide: FreteService, useClass: FreteTabelaService }],
+  providers: [
+    FreteCotacaoService,
+    { provide: FreteService, useClass: FreteTabelaService },
+  ],
   exports: [FreteService],
 })
 export class FreteModule {}
