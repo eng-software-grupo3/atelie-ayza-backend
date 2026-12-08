@@ -263,3 +263,94 @@ describe('validarCriarPedido', () => {
     expect(() => validarCriarPedido(corpo)).toThrow(`${campo} inválido`);
   });
 });
+
+describe('validarCriarPedido: análise do valor limite', () => {
+  it.each([
+    ['numero', 20],
+    ['rua', 150],
+    ['bairro', 100],
+    ['complemento', 250],
+  ])('aceita endereco.%s com exatamente %i caracteres', (campo, max) => {
+    const valor = 'x'.repeat(max);
+    const result = validarCriarPedido(comEndereco({ [campo]: valor }));
+    expect(result.endereco).toHaveProperty(campo, valor);
+  });
+
+  it('rejeita numero com 21 caracteres ou só com espaços', () => {
+    for (const numero of ['x'.repeat(21), '   ']) {
+      expect(() => validarCriarPedido(comEndereco({ numero }))).toThrow(
+        'endereco.numero inválido',
+      );
+    }
+  });
+
+  it('aceita observacao com exatamente 500 caracteres', () => {
+    const observacao = 'x'.repeat(500);
+    const result = validarCriarPedido(comConjunto({ observacao }));
+    expect(result.conjuntos[0].observacao).toBe(observacao);
+  });
+
+  it('aceita exatamente 30 adereços', () => {
+    const aderecos = Array.from({ length: 30 }, aderecoValido);
+    const result = validarCriarPedido(comCima({ aderecos }));
+    expect(result.conjuntos[0].cima.aderecos).toHaveLength(30);
+  });
+
+  it.each([0, 1])('aceita a coordenada no limite %i', (limite) => {
+    const result = validarCriarPedido(
+      comCoordenada({ coordenada_x: limite, coordenada_y: limite }),
+    );
+    expect(result.conjuntos[0].cima.aderecos[0]).toMatchObject({
+      coordenadaX: limite,
+      coordenadaY: limite,
+    });
+  });
+
+  it.each(['58400100', '  58400-100  '])('aceita o cep "%s"', (cep) => {
+    expect(validarCriarPedido(comEndereco({ cep })).endereco.cep).toBe(
+      '58400100',
+    );
+  });
+
+  it.each(['158400-100', '58400-1000'])(
+    'rejeita cep com dígito sobrando (%s)',
+    (cep) => {
+      expect(() => validarCriarPedido(comEndereco({ cep }))).toThrow(
+        'endereco.cep inválido',
+      );
+    },
+  );
+
+  it.each(['083999990000', '839999900001'])(
+    'rejeita telefone com dígito sobrando (%s)',
+    (telefone) => {
+      expect(() => validarCriarPedido({ ...base, telefone })).toThrow(
+        'telefone inválido',
+      );
+    },
+  );
+
+  it.each([`x${ID_TECIDO}`, `${ID_TECIDO}x`])(
+    'rejeita UUID com caractere sobrando (%s)',
+    (id) => {
+      expect(() => validarCriarPedido(comConjunto({ id_tecido: id }))).toThrow(
+        'conjuntos[0].id_tecido inválido',
+      );
+    },
+  );
+
+  it.each(['12026-11-27', '2026-11-270'])(
+    'rejeita data com dígito sobrando (%s)',
+    (data) => {
+      expect(() =>
+        validarCriarPedido({ ...base, data_entrega_prevista: data }),
+      ).toThrow('data_entrega_prevista inválido');
+    },
+  );
+
+  it.each(['sn2', 'casa sn'])('não converte "%s" em S/N', (numero) => {
+    expect(validarCriarPedido(comEndereco({ numero })).endereco.numero).toBe(
+      numero,
+    );
+  });
+});

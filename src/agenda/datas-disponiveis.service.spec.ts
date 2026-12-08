@@ -169,3 +169,36 @@ describe('DatasDisponiveisService', () => {
     expect(ocupado.find).not.toHaveBeenCalled();
   });
 });
+
+describe('DatasDisponiveisService: análise do valor limite', () => {
+  it.each([
+    ['60', 63],
+    [' 7 ', 10],
+  ])('aceita prazo_frete_dias "%s"', async (prazo, diasMinimos) => {
+    const { service, ocupado } = setup();
+    await service.listar('2026-12', prazo);
+    expect(ocupado.query).toHaveBeenCalledWith(expect.any(String), [
+      diasMinimos,
+    ]);
+  });
+
+  it('aceita PRAZO_CONFECCAO_DIAS igual a zero', async () => {
+    const { service, ocupado } = setup({ prazoConfeccao: '0' });
+    await service.listar('2026-12', '7');
+    expect(ocupado.query).toHaveBeenCalledWith(expect.any(String), [7]);
+  });
+
+  it('rejeita PRAZO_CONFECCAO_DIAS negativo', async () => {
+    const { service } = setup({ prazoConfeccao: '-1' });
+    await expect(service.listar('2026-12', '7')).rejects.toBeInstanceOf(
+      InternalServerErrorException,
+    );
+  });
+
+  it('rejeita mes com dígito sobrando', async () => {
+    const { service } = setup();
+    await expect(service.listar('12026-12', '7')).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+  });
+});

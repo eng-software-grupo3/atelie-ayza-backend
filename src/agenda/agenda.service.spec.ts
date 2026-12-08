@@ -209,3 +209,26 @@ describe('AgendaService', () => {
     });
   });
 });
+
+describe('AgendaService: análise do valor limite', () => {
+  it('gera os dias do primeiro ao último do mês, em ordem', async () => {
+    const { service, ocupado } = setup();
+    ocupado.find.mockResolvedValue([]);
+    const { dias } = await service.calendar('2026-11');
+    expect(dias[0].data).toBe('2026-11-01');
+    expect(dias[29].data).toBe('2026-11-30');
+  });
+
+  it('rejeita mes com dígito sobrando', async () => {
+    const { service } = setup();
+    await expect(service.calendar('12026-11')).rejects.toThrow('mes inválido');
+  });
+
+  it.each(['12026-11-20', '2026-11-200'])(
+    'rejeita data com dígito sobrando (%s)',
+    async (data) => {
+      const { service } = setup();
+      await expect(service.ordersOn(data)).rejects.toThrow('data inválida');
+    },
+  );
+});
