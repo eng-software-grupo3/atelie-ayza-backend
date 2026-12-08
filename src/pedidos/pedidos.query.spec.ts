@@ -510,8 +510,9 @@ describe('PedidosService transições de status', () => {
       insert: vi.fn(),
     };
     const repository = { find: vi.fn(), findOne: vi.fn() };
-    const { service } = serviceWithRepository(repository, { manager });
-    return { service, manager };
+    const estoque = { devolverPedido: vi.fn() };
+    const { service } = serviceWithRepository(repository, { manager, estoque });
+    return { service, manager, estoque };
   }
 
   it.each([
@@ -595,9 +596,9 @@ describe('PedidosService transições de status', () => {
   );
 
   it.each([StatusPedido.ESPERANDO_1_PAG, StatusPedido.EM_PRODUCAO, StatusPedido.ESPERANDO_2_PAG])(
-    'cancela a partir de %s registrando o motivo e devolvendo o texto do WhatsApp',
+    'cancela a partir de %s, devolve o estoque e retorna o texto do WhatsApp',
     async (status) => {
-      const { service, manager } = prepararTransicao(status);
+      const { service, manager, estoque } = prepararTransicao(status);
       const motivo = 'Solicitação da cliente';
       const cancelado = StatusPedido.CANCELADO;
 
@@ -612,8 +613,19 @@ describe('PedidosService transições de status', () => {
       expect(manager.insert).toHaveBeenCalledExactlyOnceWith(HistoricoStatus, {
         pedido: { id }, status: cancelado, motivo, dataMudanca: expect.any(Function),
       });
+      expect(estoque.devolverPedido).toHaveBeenCalledExactlyOnceWith(
+        manager, expect.objectContaining({ id, status: cancelado }),
+      );
     },
   );
+
+  it('só devolve materiais se a transição para cancelado for efetivada', async () => {
+    const { service, estoque } = prepararTransicao(StatusPedido.EM_PRODUCAO, 0);
+
+    await expect(service.cancelarPedido(id, { motivo: 'Solicitação', confirmado: true }))
+      .rejects.toBeInstanceOf(ConflictException);
+    expect(estoque.devolverPedido).not.toHaveBeenCalled();
+  });
 
   it.each([
     [StatusPedido.EM_ANALISE, 'está em análise'],
