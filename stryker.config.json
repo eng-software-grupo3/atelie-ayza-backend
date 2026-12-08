@@ -1,0 +1,13 @@
+{
+  "testRunner": "vitest",
+  "plugins": ["@stryker-mutator/vitest-runner"],
+  "mutate": [
+    "src/frete/frete-cotacao.service.ts",
+    "src/frete/frete-tabela.service.ts",
+    "src/agenda/agenda.service.ts",
+    "src/agenda/datas-disponiveis.service.ts",
+    "src/pedidos/preco-pedido.ts",
+    "src/pedidos/pedido-validacao.ts"
+  ],
+  "reporters": ["clear-text", "progress", "html"]
+}

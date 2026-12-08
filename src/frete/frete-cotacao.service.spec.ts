@@ -109,3 +109,17 @@ describe('FreteCotacaoService', () => {
     );
   });
 });
+
+describe('FreteCotacaoService: análise do valor limite', () => {
+  it.each([
+    ['1', 1],
+    ['6', 6],
+    [' 6 ', 6],
+  ])('aceita conjuntos "%s"', async (informado, esperado) => {
+    const { service, frete } = setup();
+    await service.cotar('58400000', informado);
+    expect(frete.cotar).toHaveBeenCalledWith(
+      expect.objectContaining({ conjuntos: esperado }),
+    );
+  });
+});
