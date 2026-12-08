@@ -1,15 +1,15 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsIn, IsInt, IsOptional, Max, Min } from 'class-validator';
-import { ParteModelo } from '../catalogo/entities/modelo.entity.js';
-import { ModalidadeFrete, StatusPedido, Tamanho } from './entities/enums.js';
-import type { Endereco } from '../pessoas/entities/endereco.entity.js';
-import type { AderecoPeca } from './entities/adereco-peca.entity.js';
-import type { Conjunto } from './entities/conjunto.entity.js';
-import type { HistoricoStatus } from './entities/historico-status.entity.js';
-import type { Pedido } from './entities/pedido.entity.js';
-import type { Peca } from './entities/peca.entity.js';
-import type { Usuario } from '../pessoas/entities/usuario.entity.js';
+import { ParteModelo } from '../../catalogo/entities/modelo.entity.js';
+import { ModalidadeFrete, StatusPedido, Tamanho } from './../entities/enums.js';
+import type { Endereco } from '../../pessoas/entities/endereco.entity.js';
+import type { AderecoPeca } from './../entities/adereco-peca.entity.js';
+import type { Conjunto } from './../entities/conjunto.entity.js';
+import type { HistoricoStatus } from './../entities/historico-status.entity.js';
+import type { Pedido } from './../entities/pedido.entity.js';
+import type { Peca } from './../entities/peca.entity.js';
+import type { Usuario } from '../../pessoas/entities/usuario.entity.js';
 
 export class PedidoGestaoQueryDto {
   @ApiPropertyOptional({

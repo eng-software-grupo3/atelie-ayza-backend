@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { StatusPedido } from './entities/enums.js';
 import { HistoricoStatus } from './entities/historico-status.entity.js';
 import { Pedido } from './entities/pedido.entity.js';
-import { PedidoGestaoQueryDto } from './pedidos.dto.js';
+import { PedidoGestaoQueryDto } from './dto/pedidos.dto.js';
 import { PedidosService } from './pedidos.service.js';
 
 const cliente = { id: 'cliente-1' };

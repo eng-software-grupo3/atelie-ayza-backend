@@ -24,7 +24,7 @@ import type { Response } from 'express';
 import { createReadStream } from 'node:fs';
 import { CurrentUser, JwtAuthGuard } from '../auth/auth.guards.js';
 import { Usuario } from '../pessoas/entities/usuario.entity.js';
-import { FotoClienteEnviadaDto, FotoClienteUploadDto } from './fotos-cliente.dto.js';
+import { FotoClienteEnviadaDto, FotoClienteUploadDto } from './dto/fotos-cliente.dto.js';
 import { MAX_FOTO_BYTES, FotosClienteService } from './fotos-cliente.service.js';
 import type { FotoUpload } from './fotos-cliente.service.js';
 import { PedidosService } from './pedidos.service.js';

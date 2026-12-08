@@ -1,7 +1,7 @@
 import { Controller, Get, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOkResponse, ApiProduces, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { AdminGuard, JwtAuthGuard } from '../auth/auth.guards.js';
-import { DashboardDto } from './dashboard.dto.js';
+import { DashboardDto } from './dto/dashboard.dto.js';
 import { DashboardService } from './dashboard.service.js';
 
 @ApiTags('gestao-dashboard')

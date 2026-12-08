@@ -7,7 +7,7 @@ import { TecidoService } from '../catalogo/tecido/tecido.service.js';
 import { Pedido } from '../pedidos/entities/pedido.entity.js';
 import { StatusPedido } from '../pedidos/entities/enums.js';
 import { dashboardStockThresholds } from './dashboard.config.js';
-import { DASHBOARD_STATUS, DashboardDto, EstoqueBaixoItemDto } from './dashboard.dto.js';
+import { DASHBOARD_STATUS, DashboardDto, EstoqueBaixoItemDto } from './dto/dashboard.dto.js';
 
 interface AdminStockRow {
   id: string;

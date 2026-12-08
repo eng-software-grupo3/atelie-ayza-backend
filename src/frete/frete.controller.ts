@@ -8,7 +8,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/auth.guards.js';
-import { CotacaoFreteDto } from './frete.dto.js';
+import { CotacaoFreteDto } from './dto/frete.dto.js';
 import { FreteCotacaoService } from './frete-cotacao.service.js';
 
 @ApiTags('frete')

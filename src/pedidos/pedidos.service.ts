@@ -30,7 +30,7 @@ import {
   type EnderecoValidado,
   type PedidoValidado,
 } from './pedido-validacao.js';
-import { PedidoGestaoDetalheDto, PedidoGestaoPaginaDto } from './pedidos.dto.js';
+import { PedidoGestaoDetalheDto, PedidoGestaoPaginaDto } from './dto/pedidos.dto.js';
 import type {
   CancelarPedidoDto,
   PedidoAcaoDto,
@@ -39,7 +39,7 @@ import type {
   PedidoGestaoQueryDto,
   PedidoListaDto,
   RecusarPedidoDto,
-} from './pedidos.dto.js';
+} from './dto/pedidos.dto.js';
 import { calcularPrecoPedido, type ConjuntoParaPreco, type PrecoPedido } from './preco-pedido.js';
 
 type Catalogo = {

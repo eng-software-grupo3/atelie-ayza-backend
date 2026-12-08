@@ -1,7 +1,7 @@
 import { ForbiddenException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 import { AdminGuard, JwtAuthGuard } from '../auth/auth.guards.js';
-import { PedidoGestaoQueryDto } from './pedidos.dto.js';
+import { PedidoGestaoQueryDto } from './dto/pedidos.dto.js';
 import { PedidosAdminController } from './pedidos-admin.controller.js';
 
 describe('PedidosAdminController', () => {
