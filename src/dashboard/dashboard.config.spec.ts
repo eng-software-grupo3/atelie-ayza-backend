@@ -31,7 +31,8 @@ describe('dashboardStockThresholds', () => {
     [DASHBOARD_STOCK_THRESHOLD_ENV.aderecoUnidades, 'Infinity'],
     [DASHBOARD_STOCK_THRESHOLD_ENV.aderecoUnidades, ''],
   ])('rejeita valor inválido em %s', (key, value) => {
-    expect(() => dashboardStockThresholds((name) => (name === key ? value : undefined)))
-      .toThrow(InternalServerErrorException);
+    expect(() =>
+      dashboardStockThresholds((name) => (name === key ? value : undefined)),
+    ).toThrow(InternalServerErrorException);
   });
 });

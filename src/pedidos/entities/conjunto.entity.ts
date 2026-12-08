@@ -1,4 +1,13 @@
-import { Check, Column, Entity, JoinColumn, ManyToOne, OneToOne, PrimaryGeneratedColumn, type Relation } from 'typeorm';
+import {
+  Check,
+  Column,
+  Entity,
+  JoinColumn,
+  ManyToOne,
+  OneToOne,
+  PrimaryGeneratedColumn,
+  type Relation,
+} from 'typeorm';
 import { decimalTransformer } from '../../database/decimal.transformer.js';
 import { Tecido } from '../../catalogo/entities/tecido.entity.js';
 import { Peca } from './peca.entity.js';
@@ -10,7 +19,10 @@ export class Conjunto {
   @PrimaryGeneratedColumn('uuid')
   id!: string;
 
-  @ManyToOne(() => Pedido, (p) => p.conjuntos, { nullable: false, onDelete: 'RESTRICT' })
+  @ManyToOne(() => Pedido, (p) => p.conjuntos, {
+    nullable: false,
+    onDelete: 'RESTRICT',
+  })
   @JoinColumn({ name: 'id_pedido' })
   pedido!: Relation<Pedido>;
 
@@ -29,7 +41,12 @@ export class Conjunto {
   @JoinColumn({ name: 'id_tecido' })
   tecido!: Tecido;
 
-  @Column({ type: 'numeric', precision: 10, scale: 2, transformer: decimalTransformer })
+  @Column({
+    type: 'numeric',
+    precision: 10,
+    scale: 2,
+    transformer: decimalTransformer,
+  })
   preco!: number;
 
   @Column({ type: 'text', nullable: true })

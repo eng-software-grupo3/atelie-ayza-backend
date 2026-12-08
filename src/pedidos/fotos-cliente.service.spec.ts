@@ -19,7 +19,11 @@ const USUARIO_B = '00000000-0000-4000-8000-0000000000f2';
 
 const png = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0]);
 const jpg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0]);
-const webp = Buffer.concat([Buffer.from('RIFF'), Buffer.from([0, 0, 0, 0]), Buffer.from('WEBP')]);
+const webp = Buffer.concat([
+  Buffer.from('RIFF'),
+  Buffer.from([0, 0, 0, 0]),
+  Buffer.from('WEBP'),
+]);
 const upload = (buffer: Buffer) => ({ buffer, size: buffer.length });
 
 describe('FotosClienteService', () => {
@@ -47,7 +51,11 @@ describe('FotosClienteService', () => {
     ['jpg', jpg],
     ['webp', webp],
   ])('detecta %s pelos primeiros bytes', async (extensao, buffer) => {
-    expect((await service.salvar(USUARIO_A, upload(buffer))).endsWith(`.${extensao}`)).toBe(true);
+    expect(
+      (await service.salvar(USUARIO_A, upload(buffer))).endsWith(
+        `.${extensao}`,
+      ),
+    ).toBe(true);
   });
 
   it('cada envio gera um nome diferente', async () => {
@@ -69,17 +77,23 @@ describe('FotosClienteService', () => {
   });
 
   it('rejeita envio sem arquivo', async () => {
-    await expect(service.salvar(USUARIO_A, undefined)).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.salvar(USUARIO_A, undefined)).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
   });
 
   it('rejeita id de usuário fora do formato de UUID', async () => {
-    await expect(service.salvar('../fora', upload(png))).rejects.toThrow('id de usuário inválido');
+    await expect(service.salvar('../fora', upload(png))).rejects.toThrow(
+      'id de usuário inválido',
+    );
   });
 
   describe('caminho', () => {
     it('devolve o caminho do arquivo do próprio usuário', async () => {
       const nome = await service.salvar(USUARIO_A, upload(png));
-      expect(await service.caminho(USUARIO_A, nome)).toBe(join(pasta, USUARIO_A, nome));
+      expect(await service.caminho(USUARIO_A, nome)).toBe(
+        join(pasta, USUARIO_A, nome),
+      );
     });
 
     it('não devolve a foto de outro usuário', async () => {
@@ -89,7 +103,10 @@ describe('FotosClienteService', () => {
 
     it('nome válido de arquivo inexistente devolve undefined', async () => {
       expect(
-        await service.caminho(USUARIO_A, '00000000-0000-4000-8000-000000000000.png'),
+        await service.caminho(
+          USUARIO_A,
+          '00000000-0000-4000-8000-000000000000.png',
+        ),
       ).toBeUndefined();
     });
 

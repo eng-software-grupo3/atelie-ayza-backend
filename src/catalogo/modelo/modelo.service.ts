@@ -1,4 +1,3 @@
-
 import {
   BadRequestException,
   Injectable,
@@ -38,8 +37,8 @@ export class ModeloService {
       ? { excluido: false }
       : { excluido: false, habilitado: true };
 
-    return (await this.repo.find({ where })).map(
-      (modelo) => this.project(modelo, admin),
+    return (await this.repo.find({ where })).map((modelo) =>
+      this.project(modelo, admin),
     );
   }
 
@@ -53,15 +52,10 @@ export class ModeloService {
     const svgUrl = this.normalizeSvgUrl(data.svg_url);
 
     const valor = amount(data.valor, 'valor');
-    const metragemMediaM = amount(
-      data.metragem_media_m,
-      'metragem_media_m',
-    );
+    const metragemMediaM = amount(data.metragem_media_m, 'metragem_media_m');
 
     if (metragemMediaM <= 0) {
-      throw new BadRequestException(
-        'metragem_media_m deve ser maior que zero',
-      );
+      throw new BadRequestException('metragem_media_m deve ser maior que zero');
     }
 
     const modelo = this.repo.create({
@@ -95,10 +89,7 @@ export class ModeloService {
     }
 
     if (data.metragem_media_m !== undefined) {
-      const metragem = amount(
-        data.metragem_media_m,
-        'metragem_media_m',
-      );
+      const metragem = amount(data.metragem_media_m, 'metragem_media_m');
 
       if (metragem <= 0) {
         throw new BadRequestException(
@@ -126,7 +117,10 @@ export class ModeloService {
     await this.repo.save(modelo);
   }
 
-  async setHabilitado(id: string, habilitado: unknown): Promise<ModeloManagementDto> {
+  async setHabilitado(
+    id: string,
+    habilitado: unknown,
+  ): Promise<ModeloManagementDto> {
     if (typeof habilitado !== 'boolean') {
       throw new BadRequestException('habilitado inválido');
     }
@@ -139,12 +133,14 @@ export class ModeloService {
     const atualizado = await this.repo.save(modelo);
 
     return this.project(atualizado, true);
-    }
+  }
 
   private normalizeName(value: unknown): string {
-    if (typeof value !== 'string') throw new BadRequestException('nome inválido');
+    if (typeof value !== 'string')
+      throw new BadRequestException('nome inválido');
     const nome = value.trim();
-    if (!nome || nome.length > 100) throw new BadRequestException('nome inválido');
+    if (!nome || nome.length > 100)
+      throw new BadRequestException('nome inválido');
     return nome;
   }
 
@@ -204,6 +200,4 @@ export class ModeloService {
 
     return common;
   }
-
-  
 }

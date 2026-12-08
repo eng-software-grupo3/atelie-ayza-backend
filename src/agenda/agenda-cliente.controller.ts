@@ -21,15 +21,26 @@ export class AgendaClienteController {
   constructor(private readonly service: DatasDisponiveisService) {}
 
   @Get('datas-disponiveis')
-  @ApiQuery({ name: 'mes', example: '2026-12', description: 'Formato YYYY-MM (anos 2000 a 2099)' })
+  @ApiQuery({
+    name: 'mes',
+    example: '2026-12',
+    description: 'Formato YYYY-MM (anos 2000 a 2099)',
+  })
   @ApiQuery({
     name: 'prazo_frete_dias',
     example: 7,
-    description: 'Prazo da modalidade escolhida, de 0 a 60, como devolvido pela cotação',
+    description:
+      'Prazo da modalidade escolhida, de 0 a 60, como devolvido pela cotação',
   })
   @ApiOkResponse({ type: DatasDisponiveisDto })
-  @ApiResponse({ status: 400, description: 'mes ou prazo_frete_dias inválidos' })
-  listar(@Query('mes') mes?: string, @Query('prazo_frete_dias') prazoFreteDias?: string) {
+  @ApiResponse({
+    status: 400,
+    description: 'mes ou prazo_frete_dias inválidos',
+  })
+  listar(
+    @Query('mes') mes?: string,
+    @Query('prazo_frete_dias') prazoFreteDias?: string,
+  ) {
     return this.service.listar(mes, prazoFreteDias);
   }
 }

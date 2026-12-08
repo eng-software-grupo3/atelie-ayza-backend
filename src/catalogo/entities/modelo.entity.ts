@@ -19,10 +19,21 @@ export class Modelo {
   @Column({ type: 'enum', enum: ParteModelo, enumName: 'parte_modelo' })
   parte!: ParteModelo;
 
-  @Column({ type: 'numeric', precision: 10, scale: 2, transformer: decimalTransformer })
+  @Column({
+    type: 'numeric',
+    precision: 10,
+    scale: 2,
+    transformer: decimalTransformer,
+  })
   valor!: number;
 
-  @Column({ name: 'metragem_media_m', type: 'numeric', precision: 10, scale: 2, transformer: decimalTransformer })
+  @Column({
+    name: 'metragem_media_m',
+    type: 'numeric',
+    precision: 10,
+    scale: 2,
+    transformer: decimalTransformer,
+  })
   metragemMediaM!: number;
 
   @Column({ name: 'svg_url', type: 'text' })

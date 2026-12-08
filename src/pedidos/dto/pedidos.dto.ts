@@ -15,7 +15,8 @@ export class PedidoGestaoQueryDto {
   @ApiPropertyOptional({
     type: String,
     enum: [...Object.values(StatusPedido), 'todos'],
-    description: 'Filtra pelo status do pedido; use "todos" ou omita para não filtrar.',
+    description:
+      'Filtra pelo status do pedido; use "todos" ou omita para não filtrar.',
   })
   @Transform(({ value }) => {
     if (typeof value !== 'string') return value;
@@ -66,9 +67,21 @@ export class PedidoGestaoQueryDto {
 export class AderecoAplicadoDto {
   @ApiProperty({ format: 'uuid' })
   id_adereco!: string;
-  @ApiProperty({ type: Number, minimum: 0, maximum: 1, example: 0.25, description: 'Proporção da imagem, até 4 casas' })
+  @ApiProperty({
+    type: Number,
+    minimum: 0,
+    maximum: 1,
+    example: 0.25,
+    description: 'Proporção da imagem, até 4 casas',
+  })
   coordenada_x!: number;
-  @ApiProperty({ type: Number, minimum: 0, maximum: 1, example: 0.4, description: 'Proporção da imagem, até 4 casas' })
+  @ApiProperty({
+    type: Number,
+    minimum: 0,
+    maximum: 1,
+    example: 0.4,
+    description: 'Proporção da imagem, até 4 casas',
+  })
   coordenada_y!: number;
 }
 
@@ -77,7 +90,11 @@ export class PecaPedidoDto {
   id_modelo!: string;
   @ApiProperty({ enum: Tamanho })
   tamanho!: Tamanho;
-  @ApiPropertyOptional({ type: AderecoAplicadoDto, isArray: true, description: 'Um item por unidade aplicada (máx. 30)' })
+  @ApiPropertyOptional({
+    type: AderecoAplicadoDto,
+    isArray: true,
+    description: 'Um item por unidade aplicada (máx. 30)',
+  })
   aderecos?: AderecoAplicadoDto[];
 }
 
@@ -90,7 +107,8 @@ export class ConjuntoPedidoDto {
     type: String,
     nullable: true,
     example: '0f8fad5b-d9cb-469f-a165-70867728950e.jpg',
-    description: 'Nome devolvido por POST /api/pedidos/fotos. Só vale se a foto foi enviada pelo próprio usuário',
+    description:
+      'Nome devolvido por POST /api/pedidos/fotos. Só vale se a foto foi enviada pelo próprio usuário',
   })
   foto_cliente?: string | null;
   @ApiProperty({ type: PecaPedidoDto })
@@ -100,20 +118,37 @@ export class ConjuntoPedidoDto {
 }
 
 export class EnderecoPedidoDto {
-  @ApiProperty({ example: '58400100', description: '8 dígitos, hífen aceito. Cidade e estado vêm do ViaCEP' })
+  @ApiProperty({
+    example: '58400100',
+    description: '8 dígitos, hífen aceito. Cidade e estado vêm do ViaCEP',
+  })
   cep!: string;
-  @ApiProperty({ example: '10', maxLength: 20, description: 'Use S/N para endereço sem número' })
+  @ApiProperty({
+    example: '10',
+    maxLength: 20,
+    description: 'Use S/N para endereço sem número',
+  })
   numero!: string;
   @ApiPropertyOptional({ type: String, nullable: true, maxLength: 250 })
   complemento?: string | null;
-  @ApiPropertyOptional({ maxLength: 150, description: 'Obrigatória só quando o ViaCEP não traz a rua (CEP único da cidade)' })
+  @ApiPropertyOptional({
+    maxLength: 150,
+    description:
+      'Obrigatória só quando o ViaCEP não traz a rua (CEP único da cidade)',
+  })
   rua?: string;
-  @ApiPropertyOptional({ maxLength: 100, description: 'Obrigatório só quando o ViaCEP não traz o bairro' })
+  @ApiPropertyOptional({
+    maxLength: 100,
+    description: 'Obrigatório só quando o ViaCEP não traz o bairro',
+  })
   bairro?: string;
 }
 
 export class CriarPedidoDto {
-  @ApiProperty({ example: '83999990000', description: 'DDD + número (10 ou 11 dígitos); pontuação é removida' })
+  @ApiProperty({
+    example: '83999990000',
+    description: 'DDD + número (10 ou 11 dígitos); pontuação é removida',
+  })
   telefone!: string;
   @ApiProperty({ type: EnderecoPedidoDto })
   endereco!: EnderecoPedidoDto;
@@ -121,7 +156,12 @@ export class CriarPedidoDto {
   modalidade_frete!: ModalidadeFrete;
   @ApiProperty({ example: '2026-11-27', description: 'YYYY-MM-DD' })
   data_entrega_prevista!: string;
-  @ApiProperty({ type: ConjuntoPedidoDto, isArray: true, minItems: 1, maxItems: 6 })
+  @ApiProperty({
+    type: ConjuntoPedidoDto,
+    isArray: true,
+    minItems: 1,
+    maxItems: 6,
+  })
   conjuntos!: ConjuntoPedidoDto[];
 }
 
@@ -211,7 +251,8 @@ export class PecaDetalhePedidoDto {
   @ApiProperty() modelo!: string;
   @ApiProperty({ enum: ParteModelo }) parte!: ParteModelo;
   @ApiProperty({ enum: Tamanho }) tamanho!: Tamanho;
-  @ApiProperty({ type: AderecoDetalhePedidoDto, isArray: true }) aderecos!: AderecoDetalhePedidoDto[];
+  @ApiProperty({ type: AderecoDetalhePedidoDto, isArray: true })
+  aderecos!: AderecoDetalhePedidoDto[];
 }
 
 export class ConjuntoDetalhePedidoDto {
@@ -238,10 +279,13 @@ export class HistoricoPedidoDto {
 }
 
 export class PedidoDetalheDto extends PedidoListaDto {
-  @ApiProperty({ type: EnderecoDetalhePedidoDto }) endereco!: EnderecoDetalhePedidoDto;
+  @ApiProperty({ type: EnderecoDetalhePedidoDto })
+  endereco!: EnderecoDetalhePedidoDto;
   @ApiProperty({ type: Number }) prazo_frete_dias!: number;
-  @ApiProperty({ type: ConjuntoDetalhePedidoDto, isArray: true }) conjuntos!: ConjuntoDetalhePedidoDto[];
-  @ApiProperty({ type: HistoricoPedidoDto, isArray: true }) historico!: HistoricoPedidoDto[];
+  @ApiProperty({ type: ConjuntoDetalhePedidoDto, isArray: true })
+  conjuntos!: ConjuntoDetalhePedidoDto[];
+  @ApiProperty({ type: HistoricoPedidoDto, isArray: true })
+  historico!: HistoricoPedidoDto[];
 }
 
 export class PedidoGestaoClienteDto {
@@ -266,7 +310,8 @@ export class PedidoGestaoListaDto {
   @ApiProperty({ type: String, format: 'date' }) data_entrega_prevista!: string;
   @ApiProperty({ type: Number, nullable: true }) preco_final!: number | null;
   @ApiProperty({ type: Number }) preco_estimado!: number;
-  @ApiProperty({ type: PedidoGestaoClienteDto }) cliente!: PedidoGestaoClienteDto;
+  @ApiProperty({ type: PedidoGestaoClienteDto })
+  cliente!: PedidoGestaoClienteDto;
 
   constructor(pedido: Pedido) {
     this.id = pedido.id;
@@ -281,13 +326,19 @@ export class PedidoGestaoListaDto {
 }
 
 export class PedidoGestaoPaginaDto {
-  @ApiProperty({ type: PedidoGestaoListaDto, isArray: true }) dados!: PedidoGestaoListaDto[];
+  @ApiProperty({ type: PedidoGestaoListaDto, isArray: true })
+  dados!: PedidoGestaoListaDto[];
   @ApiProperty({ type: Number }) pagina!: number;
   @ApiProperty({ type: Number }) limite!: number;
   @ApiProperty({ type: Number }) total!: number;
   @ApiProperty({ type: Number }) total_paginas!: number;
 
-  constructor(pedidos: Pedido[], pagina: number, limite: number, total: number) {
+  constructor(
+    pedidos: Pedido[],
+    pagina: number,
+    limite: number,
+    total: number,
+  ) {
     this.dados = pedidos.map((pedido) => new PedidoGestaoListaDto(pedido));
     this.pagina = pagina;
     this.limite = limite;
@@ -355,25 +406,32 @@ export class AderecoGestaoDetalhePedidoDto {
 export class PecaGestaoDetalhePedidoDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ enum: Tamanho }) tamanho!: Tamanho;
-  @ApiProperty({ type: ModeloDetalhePedidoDto }) modelo!: ModeloDetalhePedidoDto;
-  @ApiProperty({ type: AderecoGestaoDetalhePedidoDto, isArray: true }) aderecos!: AderecoGestaoDetalhePedidoDto[];
+  @ApiProperty({ type: ModeloDetalhePedidoDto })
+  modelo!: ModeloDetalhePedidoDto;
+  @ApiProperty({ type: AderecoGestaoDetalhePedidoDto, isArray: true })
+  aderecos!: AderecoGestaoDetalhePedidoDto[];
 
   constructor(peca: Peca) {
     this.id = peca.id;
     this.tamanho = peca.tamanho;
     this.modelo = new ModeloDetalhePedidoDto(peca);
-    this.aderecos = peca.adereco.map((aplicacao) => new AderecoGestaoDetalhePedidoDto(aplicacao));
+    this.aderecos = peca.adereco.map(
+      (aplicacao) => new AderecoGestaoDetalhePedidoDto(aplicacao),
+    );
   }
 }
 
 export class ConjuntoGestaoDetalhePedidoDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
-  @ApiProperty({ type: TecidoDetalhePedidoDto }) tecido!: TecidoDetalhePedidoDto;
+  @ApiProperty({ type: TecidoDetalhePedidoDto })
+  tecido!: TecidoDetalhePedidoDto;
   @ApiProperty({ type: Number }) preco!: number;
   @ApiProperty({ type: String, nullable: true }) observacao!: string | null;
   @ApiProperty({ type: String, nullable: true }) foto_cliente!: string | null;
-  @ApiProperty({ type: PecaGestaoDetalhePedidoDto }) cima!: PecaGestaoDetalhePedidoDto;
-  @ApiProperty({ type: PecaGestaoDetalhePedidoDto }) baixo!: PecaGestaoDetalhePedidoDto;
+  @ApiProperty({ type: PecaGestaoDetalhePedidoDto })
+  cima!: PecaGestaoDetalhePedidoDto;
+  @ApiProperty({ type: PecaGestaoDetalhePedidoDto })
+  baixo!: PecaGestaoDetalhePedidoDto;
 
   constructor(conjunto: Conjunto) {
     this.id = conjunto.id;
@@ -388,18 +446,24 @@ export class ConjuntoGestaoDetalhePedidoDto {
 
 export class PedidoGestaoDetalheDto extends PedidoGestaoListaDto {
   @ApiProperty() telefone!: string;
-  @ApiProperty({ type: EnderecoDetalhePedidoDto }) endereco!: EnderecoDetalhePedidoDto;
+  @ApiProperty({ type: EnderecoDetalhePedidoDto })
+  endereco!: EnderecoDetalhePedidoDto;
   @ApiProperty({ type: FreteDetalhePedidoDto }) frete!: FreteDetalhePedidoDto;
-  @ApiProperty({ type: ConjuntoGestaoDetalhePedidoDto, isArray: true }) conjuntos!: ConjuntoGestaoDetalhePedidoDto[];
-  @ApiProperty({ type: HistoricoPedidoDto, isArray: true }) historico!: HistoricoPedidoDto[];
-  @ApiProperty({ type: String, nullable: true }) motivo_recusa_cancelamento!: string | null;
+  @ApiProperty({ type: ConjuntoGestaoDetalhePedidoDto, isArray: true })
+  conjuntos!: ConjuntoGestaoDetalhePedidoDto[];
+  @ApiProperty({ type: HistoricoPedidoDto, isArray: true })
+  historico!: HistoricoPedidoDto[];
+  @ApiProperty({ type: String, nullable: true }) motivo_recusa_cancelamento!:
+    string | null;
 
   constructor(pedido: Pedido) {
     super(pedido);
     this.telefone = pedido.telefone;
     this.endereco = new EnderecoDetalhePedidoDto(pedido.endereco);
     this.frete = new FreteDetalhePedidoDto(pedido);
-    this.conjuntos = pedido.conjuntos.map((conjunto) => new ConjuntoGestaoDetalhePedidoDto(conjunto));
+    this.conjuntos = pedido.conjuntos.map(
+      (conjunto) => new ConjuntoGestaoDetalhePedidoDto(conjunto),
+    );
     this.historico = [...pedido.historico]
       .sort((a, b) => a.dataMudanca.getTime() - b.dataMudanca.getTime())
       .map((item) => new HistoricoPedidoDto(item));
@@ -413,7 +477,11 @@ export class RecusarPedidoDto {
 }
 
 export class CancelarPedidoDto extends RecusarPedidoDto {
-  @ApiProperty({ type: Boolean, enum: [true], description: 'Confirmação explícita do cancelamento' })
+  @ApiProperty({
+    type: Boolean,
+    enum: [true],
+    description: 'Confirmação explícita do cancelamento',
+  })
   confirmado!: boolean;
 }
 
@@ -421,12 +489,17 @@ export class PedidoAcaoDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ enum: StatusPedido }) status!: StatusPedido;
   @ApiProperty({ type: Number, nullable: true }) preco_final!: number | null;
-  @ApiProperty({ type: Number, nullable: true }) valor_parcela_1!: number | null;
-  @ApiProperty({ type: Number, nullable: true }) valor_parcela_2!: number | null;
-  @ApiProperty({ type: String, nullable: true }) motivo_recusa_cancelamento!: string | null;
+  @ApiProperty({ type: Number, nullable: true }) valor_parcela_1!:
+    number | null;
+  @ApiProperty({ type: Number, nullable: true }) valor_parcela_2!:
+    number | null;
+  @ApiProperty({ type: String, nullable: true }) motivo_recusa_cancelamento!:
+    string | null;
 }
 
 export class PedidoCanceladoDto extends PedidoAcaoDto {
-  @ApiProperty({ description: 'Texto para a gestora comunicar o cancelamento pelo WhatsApp' })
+  @ApiProperty({
+    description: 'Texto para a gestora comunicar o cancelamento pelo WhatsApp',
+  })
   mensagemWhatsApp!: string;
 }

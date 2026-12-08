@@ -1,4 +1,17 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards, ValidationPipe} from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+  UseGuards,
+  ValidationPipe,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiOkResponse,
@@ -32,8 +45,13 @@ export class PedidosAdminController {
 
   @Get()
   @ApiOkResponse({ type: PedidoGestaoPaginaDto })
-  @ApiResponse({ status: 400, description: 'Status, página, limite ou ordem inválidos' })
-  listar(@Query(new ValidationPipe({ transform: true })) query: PedidoGestaoQueryDto) {
+  @ApiResponse({
+    status: 400,
+    description: 'Status, página, limite ou ordem inválidos',
+  })
+  listar(
+    @Query(new ValidationPipe({ transform: true })) query: PedidoGestaoQueryDto,
+  ) {
     return this.service.listarGestao(query);
   }
 
@@ -49,7 +67,10 @@ export class PedidosAdminController {
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiOkResponse({ type: PedidoAcaoDto })
   @ApiResponse({ status: 404, description: 'Pedido não encontrado' })
-  @ApiResponse({ status: 409, description: 'Transição inválida ou item do pedido inexistente no catálogo' })
+  @ApiResponse({
+    status: 409,
+    description: 'Transição inválida ou item do pedido inexistente no catálogo',
+  })
   aceitar(@Param('id', new ParseUUIDPipe()) id: string) {
     return this.service.aceitarPedido(id);
   }
@@ -61,7 +82,10 @@ export class PedidosAdminController {
   @ApiResponse({ status: 400, description: 'Motivo inválido' })
   @ApiResponse({ status: 404, description: 'Pedido não encontrado' })
   @ApiResponse({ status: 409, description: 'Transição inválida' })
-  recusar(@Param('id', new ParseUUIDPipe()) id: string, @Body() body: RecusarPedidoDto) {
+  recusar(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() body: RecusarPedidoDto,
+  ) {
     return this.service.recusarPedido(id, body);
   }
 
@@ -71,7 +95,10 @@ export class PedidosAdminController {
   @ApiOkResponse({ type: PedidoAcaoDto })
   @ApiResponse({ status: 400, description: 'UUID inválido' })
   @ApiResponse({ status: 404, description: 'Pedido não encontrado' })
-  @ApiResponse({ status: 409, description: 'Transição inválida ou status alterado por outra solicitação' })
+  @ApiResponse({
+    status: 409,
+    description: 'Transição inválida ou status alterado por outra solicitação',
+  })
   avancar(@Param('id', new ParseUUIDPipe()) id: string) {
     return this.service.avancarPedido(id);
   }
@@ -82,7 +109,11 @@ export class PedidosAdminController {
   @ApiOkResponse({ type: PedidoAcaoDto })
   @ApiResponse({ status: 400, description: 'UUID inválido' })
   @ApiResponse({ status: 404, description: 'Pedido não encontrado' })
-  @ApiResponse({ status: 409, description: 'Pedido fora do status enviado ou status alterado por outra solicitação' })
+  @ApiResponse({
+    status: 409,
+    description:
+      'Pedido fora do status enviado ou status alterado por outra solicitação',
+  })
   concluir(@Param('id', new ParseUUIDPipe()) id: string) {
     return this.service.concluirPedido(id);
   }
@@ -92,10 +123,20 @@ export class PedidosAdminController {
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiBody({ type: CancelarPedidoDto })
   @ApiOkResponse({ type: PedidoCanceladoDto })
-  @ApiResponse({ status: 400, description: 'UUID, motivo ou confirmação inválidos' })
+  @ApiResponse({
+    status: 400,
+    description: 'UUID, motivo ou confirmação inválidos',
+  })
   @ApiResponse({ status: 404, description: 'Pedido não encontrado' })
-  @ApiResponse({ status: 409, description: 'O status atual impede o cancelamento ou foi alterado por outra solicitação' })
-  cancelar(@Param('id', new ParseUUIDPipe()) id: string, @Body() body: CancelarPedidoDto) {
+  @ApiResponse({
+    status: 409,
+    description:
+      'O status atual impede o cancelamento ou foi alterado por outra solicitação',
+  })
+  cancelar(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() body: CancelarPedidoDto,
+  ) {
     return this.service.cancelarPedido(id, body);
   }
 }

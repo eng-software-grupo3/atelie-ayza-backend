@@ -55,10 +55,14 @@ class UploadErrorFilter extends BaseExceptionFilter {
     }
 
     const status = code === 'LIMIT_FILE_SIZE' ? 413 : 400;
-    host.switchToHttp().getResponse().status(status).json({
-      statusCode: status,
-      message: error instanceof Error ? error.message : 'Falha no upload',
-    });
+    host
+      .switchToHttp()
+      .getResponse()
+      .status(status)
+      .json({
+        statusCode: status,
+        message: error instanceof Error ? error.message : 'Falha no upload',
+      });
   }
 }
 

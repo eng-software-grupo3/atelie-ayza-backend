@@ -7,7 +7,11 @@ import {
   UF_ATELIE,
   type ZonaFrete,
 } from './frete.config.js';
-import { FreteService, type CotacaoFrete, type DestinoFrete } from './frete.service.js';
+import {
+  FreteService,
+  type CotacaoFrete,
+  type DestinoFrete,
+} from './frete.service.js';
 
 function normalizar(texto: string): string {
   return texto
@@ -21,8 +25,9 @@ function normalizar(texto: string): string {
 @Injectable()
 export class FreteTabelaService extends FreteService {
   async cotar(destino: DestinoFrete): Promise<CotacaoFrete[]> {
-    const tabela: Partial<Record<ModalidadeFrete, { preco: number; prazo_frete_dias: number }>> =
-      TABELA_FRETE[this.zona(destino)];
+    const tabela: Partial<
+      Record<ModalidadeFrete, { preco: number; prazo_frete_dias: number }>
+    > = TABELA_FRETE[this.zona(destino)];
     const cotacoes: CotacaoFrete[] = [];
     for (const modalidade of Object.values(ModalidadeFrete)) {
       const item = tabela[modalidade];
@@ -33,7 +38,8 @@ export class FreteTabelaService extends FreteService {
 
   private zona(destino: DestinoFrete): ZonaFrete {
     const uf = destino.estado.trim().toUpperCase();
-    if (uf === UF_ATELIE && normalizar(destino.cidade) === CIDADE_ATELIE) return 'cidade';
+    if (uf === UF_ATELIE && normalizar(destino.cidade) === CIDADE_ATELIE)
+      return 'cidade';
     if (uf === UF_ATELIE) return 'estado';
     if (NORDESTE.includes(uf)) return 'nordeste';
     return 'brasil';

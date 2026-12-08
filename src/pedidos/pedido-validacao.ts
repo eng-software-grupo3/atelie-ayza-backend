@@ -55,7 +55,8 @@ function invalido(campo: string): never {
 }
 
 function objeto(valor: unknown, campo: string): Objeto {
-  if (typeof valor !== 'object' || valor === null || Array.isArray(valor)) invalido(campo);
+  if (typeof valor !== 'object' || valor === null || Array.isArray(valor))
+    invalido(campo);
   return valor as Objeto;
 }
 
@@ -66,7 +67,11 @@ function texto(valor: unknown, campo: string, max: number): string {
   return limpo;
 }
 
-function textoOpcional(valor: unknown, campo: string, max: number): string | null {
+function textoOpcional(
+  valor: unknown,
+  campo: string,
+  max: number,
+): string | null {
   if (valor === undefined || valor === null) return null;
   if (typeof valor !== 'string') invalido(campo);
   const limpo = valor.trim();
@@ -98,7 +103,8 @@ function dataReal(valor: unknown, campo: string): string {
 }
 
 function telefone(valor: unknown): string {
-  if (typeof valor !== 'string' && typeof valor !== 'number') invalido('telefone');
+  if (typeof valor !== 'string' && typeof valor !== 'number')
+    invalido('telefone');
   const digitos = String(valor).replace(/\D/g, '');
   if (!/^[1-9]\d{9,10}$/.test(digitos)) invalido('telefone');
   return digitos;
@@ -106,7 +112,12 @@ function telefone(valor: unknown): string {
 
 // Coordenada em proporção da imagem (0 a 1), com até 4 casas.
 function coordenada(valor: unknown, campo: string): number {
-  if (typeof valor !== 'number' || !Number.isFinite(valor) || valor < 0 || valor > 1) {
+  if (
+    typeof valor !== 'number' ||
+    !Number.isFinite(valor) ||
+    valor < 0 ||
+    valor > 1
+  ) {
     invalido(campo);
   }
   if (Math.round(valor * 10000) / 10000 !== valor) invalido(campo);
@@ -163,7 +174,11 @@ function conjunto(valor: unknown, indice: number): ConjuntoValidado {
   const c = objeto(valor, campo);
   return {
     idTecido: uuid(c.id_tecido, `${campo}.id_tecido`),
-    observacao: textoOpcional(c.observacao, `${campo}.observacao`, MAX_OBSERVACAO),
+    observacao: textoOpcional(
+      c.observacao,
+      `${campo}.observacao`,
+      MAX_OBSERVACAO,
+    ),
     fotoCliente: fotoCliente(c.foto_cliente, `${campo}.foto_cliente`),
     cima: peca(c.cima, `${campo}.cima`),
     baixo: peca(c.baixo, `${campo}.baixo`),
@@ -173,17 +188,26 @@ function conjunto(valor: unknown, indice: number): ConjuntoValidado {
 // Valida e normaliza o corpo de POST /api/pedidos. Campos extras (preços, status, cidade, estado) são ignorados.
 export function validarCriarPedido(corpo: unknown): PedidoValidado {
   const c = objeto(corpo, 'corpo');
-  const modalidadeFrete = Object.values(ModalidadeFrete).find((m) => m === c.modalidade_frete);
+  const modalidadeFrete = Object.values(ModalidadeFrete).find(
+    (m) => m === c.modalidade_frete,
+  );
   if (!modalidadeFrete) invalido('modalidade_frete');
   const lista = c.conjuntos;
-  if (!Array.isArray(lista) || lista.length < 1 || lista.length > MAX_CONJUNTOS) {
+  if (
+    !Array.isArray(lista) ||
+    lista.length < 1 ||
+    lista.length > MAX_CONJUNTOS
+  ) {
     invalido('conjuntos');
   }
   return {
     telefone: telefone(c.telefone),
     endereco: endereco(c.endereco),
     modalidadeFrete,
-    dataEntregaPrevista: dataReal(c.data_entrega_prevista, 'data_entrega_prevista'),
+    dataEntregaPrevista: dataReal(
+      c.data_entrega_prevista,
+      'data_entrega_prevista',
+    ),
     conjuntos: lista.map((item, i) => conjunto(item, i)),
   };
 }

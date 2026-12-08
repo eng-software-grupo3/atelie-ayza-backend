@@ -12,7 +12,10 @@ import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthService } from '../../auth/auth.service.js';
 import { MAX_CATALOG_UPLOAD_SIZE } from '../upload.constants.js';
-import { AderecoController, AderecosPublicController } from './adereco.controller.js';
+import {
+  AderecoController,
+  AderecosPublicController,
+} from './adereco.controller.js';
 import { AderecoService } from './adereco.service.js';
 
 describe('adereco HTTP API', () => {
@@ -213,7 +216,9 @@ describe('adereco HTTP API', () => {
       'preco',
       'quantidade',
     ]);
-    expect(schemas.CreateAderecoMultipartDto.properties.quantidade.format).toBe('int32');
+    expect(schemas.CreateAderecoMultipartDto.properties.quantidade.format).toBe(
+      'int32',
+    );
     expect(Object.keys(schemas.PatchAderecoMultipartDto.properties)).toEqual([
       'nome',
       'foto',
@@ -233,12 +238,18 @@ describe('adereco HTTP API', () => {
       'foto',
       'preco',
     ]);
-    expect(schemas.UpdateAderecoQuantidadeDto.properties.quantidade.format).toBe('int32');
-    expect(schemas.UpdateAderecoDesabilitadoDto.properties.desabilitado.type).toBe('boolean');
+    expect(
+      schemas.UpdateAderecoQuantidadeDto.properties.quantidade.format,
+    ).toBe('int32');
+    expect(
+      schemas.UpdateAderecoDesabilitadoDto.properties.desabilitado.type,
+    ).toBe('boolean');
     expect(Object.keys(paths['/api/gestao/aderecos'].post.responses)).toEqual(
       expect.arrayContaining(['201', '400', '401', '403', '404', '413', '415']),
     );
-    expect(paths['/api/gestao/aderecos/{id}'].delete.responses).toHaveProperty('204');
+    expect(paths['/api/gestao/aderecos/{id}'].delete.responses).toHaveProperty(
+      '204',
+    );
     expect(
       paths['/api/gestao/aderecos/{id}/quantidade'].patch.requestBody.content[
         'application/json'

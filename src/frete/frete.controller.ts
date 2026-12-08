@@ -21,11 +21,26 @@ export class FreteController {
   constructor(private readonly service: FreteCotacaoService) {}
 
   @Get('cotacao')
-  @ApiQuery({ name: 'cep', example: '64800000', description: '8 dígitos, hífen aceito' })
-  @ApiQuery({ name: 'conjuntos', example: 1, description: 'Quantidade de conjuntos (1 a 6)' })
+  @ApiQuery({
+    name: 'cep',
+    example: '64800000',
+    description: '8 dígitos, hífen aceito',
+  })
+  @ApiQuery({
+    name: 'conjuntos',
+    example: 1,
+    description: 'Quantidade de conjuntos (1 a 6)',
+  })
   @ApiOkResponse({ type: CotacaoFreteDto })
-  @ApiResponse({ status: 400, description: 'CEP ou quantidade inválidos, CEP inexistente ou sem modalidade atendida' })
-  @ApiResponse({ status: 503, description: 'Serviço de CEP ou de frete indisponível' })
+  @ApiResponse({
+    status: 400,
+    description:
+      'CEP ou quantidade inválidos, CEP inexistente ou sem modalidade atendida',
+  })
+  @ApiResponse({
+    status: 503,
+    description: 'Serviço de CEP ou de frete indisponível',
+  })
   cotar(@Query('cep') cep?: string, @Query('conjuntos') conjuntos?: string) {
     return this.service.cotar(cep, conjuntos);
   }

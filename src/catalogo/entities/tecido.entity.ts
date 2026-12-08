@@ -13,13 +13,33 @@ export class Tecido {
   @Column({ type: 'text', nullable: true })
   foto!: string | null;
 
-  @Column({ name: 'quantidade_m', type: 'numeric', precision: 10, scale: 2, default: 0, transformer: decimalTransformer })
+  @Column({
+    name: 'quantidade_m',
+    type: 'numeric',
+    precision: 10,
+    scale: 2,
+    default: 0,
+    transformer: decimalTransformer,
+  })
   quantidadeM!: number;
 
-  @Column({ name: 'preco_metro', type: 'numeric', precision: 10, scale: 2, transformer: decimalTransformer })
+  @Column({
+    name: 'preco_metro',
+    type: 'numeric',
+    precision: 10,
+    scale: 2,
+    transformer: decimalTransformer,
+  })
   precoMetro!: number;
 
-  @Column({ name: 'estoque_minimo_m', type: 'numeric', precision: 10, scale: 2, default: 0, transformer: decimalTransformer })
+  @Column({
+    name: 'estoque_minimo_m',
+    type: 'numeric',
+    precision: 10,
+    scale: 2,
+    default: 0,
+    transformer: decimalTransformer,
+  })
   estoqueMinimoM!: number;
 
   @Column({ name: 'largura_cm', type: 'int', nullable: true })

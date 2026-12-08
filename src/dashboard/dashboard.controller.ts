@@ -1,5 +1,11 @@
 import { Controller, Get, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiOkResponse, ApiProduces, ApiResponse, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOkResponse,
+  ApiProduces,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { AdminGuard, JwtAuthGuard } from '../auth/auth.guards.js';
 import { DashboardDto } from './dto/dashboard.dto.js';
 import { DashboardService } from './dashboard.service.js';
@@ -17,7 +23,8 @@ export class DashboardController {
   @Get()
   @ApiOkResponse({ type: DashboardDto })
   async resumo(): Promise<DashboardDto> {
-    const { pedidosPorStatus, estoqueBaixo, proximasEntregas } = await this.service.resumo();
+    const { pedidosPorStatus, estoqueBaixo, proximasEntregas } =
+      await this.service.resumo();
     return { pedidosPorStatus, estoqueBaixo, proximasEntregas };
   }
 }

@@ -22,7 +22,10 @@ describe('AgendaService', () => {
   describe('calendar', () => {
     it('classifica cada dia do mês', async () => {
       const { service, ocupado, queryBuilder } = setup();
-      ocupado.find.mockResolvedValue([{ data: '2026-11-20' }, { data: '2026-11-25' }]);
+      ocupado.find.mockResolvedValue([
+        { data: '2026-11-20' },
+        { data: '2026-11-25' },
+      ]);
       queryBuilder.getRawMany.mockResolvedValue([
         { data_despacho: '2026-11-20' },
         { data_despacho: '2026-11-20' },
@@ -34,10 +37,26 @@ describe('AgendaService', () => {
 
       expect(result.mes).toBe('2026-11');
       expect(result.dias).toHaveLength(30);
-      expect(dia('2026-11-01')).toEqual({ data: '2026-11-01', estado: 'disponivel', qtd_pedidos: 0 });
-      expect(dia('2026-11-10')).toEqual({ data: '2026-11-10', estado: 'com_entrega', qtd_pedidos: 1 });
-      expect(dia('2026-11-20')).toEqual({ data: '2026-11-20', estado: 'bloqueada', qtd_pedidos: 2 });
-      expect(dia('2026-11-25')).toEqual({ data: '2026-11-25', estado: 'bloqueada', qtd_pedidos: 0 });
+      expect(dia('2026-11-01')).toEqual({
+        data: '2026-11-01',
+        estado: 'disponivel',
+        qtd_pedidos: 0,
+      });
+      expect(dia('2026-11-10')).toEqual({
+        data: '2026-11-10',
+        estado: 'com_entrega',
+        qtd_pedidos: 1,
+      });
+      expect(dia('2026-11-20')).toEqual({
+        data: '2026-11-20',
+        estado: 'bloqueada',
+        qtd_pedidos: 2,
+      });
+      expect(dia('2026-11-25')).toEqual({
+        data: '2026-11-25',
+        estado: 'bloqueada',
+        qtd_pedidos: 0,
+      });
       expect(queryBuilder.where).toHaveBeenCalledWith(
         'pedido.dataEntregaPrevista - pedido.prazoFreteDias BETWEEN :first AND :last',
         { first: '2026-11-01', last: '2026-11-30' },
@@ -60,7 +79,9 @@ describe('AgendaService', () => {
       'rejeita mes inválido (%s)',
       async (mes) => {
         const { service } = setup();
-        await expect(service.calendar(mes)).rejects.toBeInstanceOf(BadRequestException);
+        await expect(service.calendar(mes)).rejects.toBeInstanceOf(
+          BadRequestException,
+        );
       },
     );
   });
@@ -74,11 +95,22 @@ describe('AgendaService', () => {
           numPedido: 12,
           dataEntregaPrevista: '2026-11-25',
           modalidadeFrete: 'sedex',
-          cliente: { id: 'u1', nome: 'Ana', idGoogle: 'segredo', email: 'a@a.com' },
+          cliente: {
+            id: 'u1',
+            nome: 'Ana',
+            idGoogle: 'segredo',
+            email: 'a@a.com',
+          },
           status: 'em_producao',
           endereco: {
-            id: 'e1', rua: 'Rua A', numero: '10', complemento: null,
-            bairro: 'Centro', cidade: 'Campina Grande', estado: 'PB', cep: '58400000',
+            id: 'e1',
+            rua: 'Rua A',
+            numero: '10',
+            complemento: null,
+            bairro: 'Centro',
+            cidade: 'Campina Grande',
+            estado: 'PB',
+            cep: '58400000',
           },
         },
       ]);
@@ -94,27 +126,43 @@ describe('AgendaService', () => {
           entrega: {
             modalidade_frete: 'sedex',
             endereco: {
-              rua: 'Rua A', numero: '10', complemento: null,
-              bairro: 'Centro', cidade: 'Campina Grande', estado: 'PB', cep: '58400000',
+              rua: 'Rua A',
+              numero: '10',
+              complemento: null,
+              bairro: 'Centro',
+              cidade: 'Campina Grande',
+              estado: 'PB',
+              cep: '58400000',
             },
           },
         },
       ]);
       expect(pedidos.createQueryBuilder).toHaveBeenCalledWith('pedido');
-      expect(queryBuilder.leftJoinAndSelect).toHaveBeenCalledWith('pedido.cliente', 'cliente');
-      expect(queryBuilder.leftJoinAndSelect).toHaveBeenCalledWith('pedido.endereco', 'endereco');
+      expect(queryBuilder.leftJoinAndSelect).toHaveBeenCalledWith(
+        'pedido.cliente',
+        'cliente',
+      );
+      expect(queryBuilder.leftJoinAndSelect).toHaveBeenCalledWith(
+        'pedido.endereco',
+        'endereco',
+      );
       expect(queryBuilder.where).toHaveBeenCalledWith(
         'pedido.dataEntregaPrevista - pedido.prazoFreteDias = :data',
         { data: '2026-11-20' },
       );
-      expect(queryBuilder.orderBy).toHaveBeenCalledWith('pedido.numPedido', 'ASC');
+      expect(queryBuilder.orderBy).toHaveBeenCalledWith(
+        'pedido.numPedido',
+        'ASC',
+      );
     });
 
     it.each(['2026-02-30', '2026-13-01', '20-11-2026', '', undefined])(
       'rejeita data inválida (%s)',
       async (data) => {
         const { service } = setup();
-        await expect(service.ordersOn(data)).rejects.toBeInstanceOf(BadRequestException);
+        await expect(service.ordersOn(data)).rejects.toBeInstanceOf(
+          BadRequestException,
+        );
       },
     );
   });
@@ -122,15 +170,21 @@ describe('AgendaService', () => {
   describe('setBlocked', () => {
     it('bloqueia com upsert', async () => {
       const { service, ocupado } = setup();
-      const result = await service.setBlocked('2026-11-20', { bloqueada: true });
-      expect(ocupado.upsert).toHaveBeenCalledWith({ data: '2026-11-20' }, ['data']);
+      const result = await service.setBlocked('2026-11-20', {
+        bloqueada: true,
+      });
+      expect(ocupado.upsert).toHaveBeenCalledWith({ data: '2026-11-20' }, [
+        'data',
+      ]);
       expect(ocupado.delete).not.toHaveBeenCalled();
       expect(result).toEqual({ data: '2026-11-20', bloqueada: true });
     });
 
     it('libera apagando a linha', async () => {
       const { service, ocupado } = setup();
-      const result = await service.setBlocked('2026-11-20', { bloqueada: false });
+      const result = await service.setBlocked('2026-11-20', {
+        bloqueada: false,
+      });
       expect(ocupado.delete).toHaveBeenCalledWith({ data: '2026-11-20' });
       expect(ocupado.upsert).not.toHaveBeenCalled();
       expect(result).toEqual({ data: '2026-11-20', bloqueada: false });
@@ -138,14 +192,20 @@ describe('AgendaService', () => {
 
     it('rejeita bloqueada não booleano', async () => {
       const { service, ocupado } = setup();
-      await expect(service.setBlocked('2026-11-20', { bloqueada: 'true' })).rejects.toBeInstanceOf(BadRequestException);
-      await expect(service.setBlocked('2026-11-20', {})).rejects.toBeInstanceOf(BadRequestException);
+      await expect(
+        service.setBlocked('2026-11-20', { bloqueada: 'true' }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      await expect(service.setBlocked('2026-11-20', {})).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
       expect(ocupado.upsert).not.toHaveBeenCalled();
     });
 
     it('rejeita data inválida', async () => {
       const { service } = setup();
-      await expect(service.setBlocked('2026-02-30', { bloqueada: true })).rejects.toBeInstanceOf(BadRequestException);
+      await expect(
+        service.setBlocked('2026-02-30', { bloqueada: true }),
+      ).rejects.toBeInstanceOf(BadRequestException);
     });
   });
 });

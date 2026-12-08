@@ -21,10 +21,20 @@ import { PedidosService } from './pedidos.service.js';
     CepModule,
     FreteModule,
     EstoqueModule,
-    TypeOrmModule.forFeature([Pedido, Conjunto, Peca, AderecoPeca, HistoricoStatus]),
+    TypeOrmModule.forFeature([
+      Pedido,
+      Conjunto,
+      Peca,
+      AderecoPeca,
+      HistoricoStatus,
+    ]),
   ],
 
-  controllers: [PedidosController, PedidosAdminController, FotosClienteController],
+  controllers: [
+    PedidosController,
+    PedidosAdminController,
+    FotosClienteController,
+  ],
   providers: [PedidosService, FotosClienteService],
   exports: [TypeOrmModule],
 })

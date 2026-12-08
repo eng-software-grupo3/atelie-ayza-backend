@@ -10,7 +10,10 @@ const outro = { id: '00000000-0000-4000-8000-0000000000d2', isAdmin: false };
 const gestora = { id: '00000000-0000-4000-8000-0000000000d3', isAdmin: true };
 
 function setup(
-  conjunto: unknown = { fotoCliente: NOME, pedido: { cliente: { id: dono.id } } },
+  conjunto: unknown = {
+    fotoCliente: NOME,
+    pedido: { cliente: { id: dono.id } },
+  },
   caminho: string | null = '/storage/foto.png',
 ) {
   const findOne = vi.fn(async () => conjunto);
@@ -30,12 +33,16 @@ function setup(
 describe('PedidosService.obterFoto', () => {
   it('o dono do pedido recebe o caminho e o tipo da foto', async () => {
     const { service, findOne, fotos } = setup();
-    expect(await service.obterFoto(dono as never, ID_PEDIDO, ID_CONJUNTO)).toEqual({
+    expect(
+      await service.obterFoto(dono as never, ID_PEDIDO, ID_CONJUNTO),
+    ).toEqual({
       caminho: '/storage/foto.png',
       tipo: 'image/png',
     });
     expect(findOne).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: ID_CONJUNTO, pedido: { id: ID_PEDIDO } } }),
+      expect.objectContaining({
+        where: { id: ID_CONJUNTO, pedido: { id: ID_PEDIDO } },
+      }),
     );
     expect(fotos.caminho).toHaveBeenCalledWith(dono.id, NOME);
   });
@@ -48,30 +55,33 @@ describe('PedidosService.obterFoto', () => {
 
   it('outro usuário recebe 404, sem consultar o arquivo', async () => {
     const { service, fotos } = setup();
-    await expect(service.obterFoto(outro as never, ID_PEDIDO, ID_CONJUNTO)).rejects.toBeInstanceOf(
-      NotFoundException,
-    );
+    await expect(
+      service.obterFoto(outro as never, ID_PEDIDO, ID_CONJUNTO),
+    ).rejects.toBeInstanceOf(NotFoundException);
     expect(fotos.caminho).not.toHaveBeenCalled();
   });
 
   it('pedido ou conjunto inexistente devolve 404', async () => {
     const { service } = setup(null);
-    await expect(service.obterFoto(dono as never, ID_PEDIDO, ID_CONJUNTO)).rejects.toBeInstanceOf(
-      NotFoundException,
-    );
+    await expect(
+      service.obterFoto(dono as never, ID_PEDIDO, ID_CONJUNTO),
+    ).rejects.toBeInstanceOf(NotFoundException);
   });
 
   it('conjunto sem foto devolve 404', async () => {
-    const { service } = setup({ fotoCliente: null, pedido: { cliente: { id: dono.id } } });
-    await expect(service.obterFoto(dono as never, ID_PEDIDO, ID_CONJUNTO)).rejects.toBeInstanceOf(
-      NotFoundException,
-    );
+    const { service } = setup({
+      fotoCliente: null,
+      pedido: { cliente: { id: dono.id } },
+    });
+    await expect(
+      service.obterFoto(dono as never, ID_PEDIDO, ID_CONJUNTO),
+    ).rejects.toBeInstanceOf(NotFoundException);
   });
 
   it('arquivo que sumiu do disco devolve 404', async () => {
     const { service } = setup(undefined, null);
-    await expect(service.obterFoto(dono as never, ID_PEDIDO, ID_CONJUNTO)).rejects.toBeInstanceOf(
-      NotFoundException,
-    );
+    await expect(
+      service.obterFoto(dono as never, ID_PEDIDO, ID_CONJUNTO),
+    ).rejects.toBeInstanceOf(NotFoundException);
   });
 });

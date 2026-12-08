@@ -30,7 +30,10 @@ import {
   type EnderecoValidado,
   type PedidoValidado,
 } from './pedido-validacao.js';
-import { PedidoGestaoDetalheDto, PedidoGestaoPaginaDto } from './dto/pedidos.dto.js';
+import {
+  PedidoGestaoDetalheDto,
+  PedidoGestaoPaginaDto,
+} from './dto/pedidos.dto.js';
 import type {
   CancelarPedidoDto,
   PedidoAcaoDto,
@@ -40,7 +43,11 @@ import type {
   PedidoListaDto,
   RecusarPedidoDto,
 } from './dto/pedidos.dto.js';
-import { calcularPrecoPedido, type ConjuntoParaPreco, type PrecoPedido } from './preco-pedido.js';
+import {
+  calcularPrecoPedido,
+  type ConjuntoParaPreco,
+  type PrecoPedido,
+} from './preco-pedido.js';
 
 type Catalogo = {
   modelos: Map<string, Modelo>;
@@ -77,7 +84,8 @@ const PROXIMO_STATUS: Partial<Record<StatusPedido, StatusPedido>> = {
 };
 
 const IMPEDIMENTOS_CANCELAMENTO: Record<StatusPedido, string | null> = {
-  [StatusPedido.EM_ANALISE]: 'O pedido ainda está em análise. Use a recusa para encerrar a análise.',
+  [StatusPedido.EM_ANALISE]:
+    'O pedido ainda está em análise. Use a recusa para encerrar a análise.',
   [StatusPedido.RECUSADO]: 'O pedido já foi recusado.',
   [StatusPedido.ESPERANDO_1_PAG]: null,
   [StatusPedido.EM_PRODUCAO]: null,
@@ -87,8 +95,18 @@ const IMPEDIMENTOS_CANCELAMENTO: Record<StatusPedido, string | null> = {
   [StatusPedido.CANCELADO]: 'O pedido já foi cancelado.',
 };
 
-function conflito(code: string, message: string, extra: object = {}): ConflictException {
-  return new ConflictException({ statusCode: 409, error: 'Conflict', code, message, ...extra });
+function conflito(
+  code: string,
+  message: string,
+  extra: object = {},
+): ConflictException {
+  return new ConflictException({
+    statusCode: 409,
+    error: 'Conflict',
+    code,
+    message,
+    ...extra,
+  });
 }
 
 function validarMotivo(valor: unknown): string {
@@ -121,16 +139,28 @@ export class PedidosService {
     private readonly fotos: FotosClienteService,
   ) {}
 
-  async listarGestao(query: PedidoGestaoQueryDto): Promise<PedidoGestaoPaginaDto> {
-    const [pedidos, total] = await this.dataSource.getRepository(Pedido).findAndCount({
-      where: query.status && query.status !== 'todos' ? { status: query.status } : {},
-      relations: { cliente: true },
-      order: { dataPedido: query.ordem, numPedido: query.ordem },
-      skip: (query.pagina - 1) * query.limite,
-      take: query.limite,
-    });
+  async listarGestao(
+    query: PedidoGestaoQueryDto,
+  ): Promise<PedidoGestaoPaginaDto> {
+    const [pedidos, total] = await this.dataSource
+      .getRepository(Pedido)
+      .findAndCount({
+        where:
+          query.status && query.status !== 'todos'
+            ? { status: query.status }
+            : {},
+        relations: { cliente: true },
+        order: { dataPedido: query.ordem, numPedido: query.ordem },
+        skip: (query.pagina - 1) * query.limite,
+        take: query.limite,
+      });
 
-    return new PedidoGestaoPaginaDto(pedidos, query.pagina, query.limite, total);
+    return new PedidoGestaoPaginaDto(
+      pedidos,
+      query.pagina,
+      query.limite,
+      total,
+    );
   }
 
   async obterDetalheGestao(id: string): Promise<PedidoGestaoDetalheDto> {
@@ -249,9 +279,13 @@ export class PedidosService {
         where: { id },
         lock: { mode: 'pessimistic_write' },
       });
-      if (!pedidoBloqueado) throw new NotFoundException('Pedido não encontrado');
+      if (!pedidoBloqueado)
+        throw new NotFoundException('Pedido não encontrado');
       if (pedidoBloqueado.status !== StatusPedido.EM_ANALISE) {
-        throw conflito('transicao_invalida', 'Só pedidos em análise podem ser aceitos');
+        throw conflito(
+          'transicao_invalida',
+          'Só pedidos em análise podem ser aceitos',
+        );
       }
 
       const pedido = await manager.findOne(Pedido, {
@@ -266,7 +300,10 @@ export class PedidosService {
       });
       if (!pedido) throw new NotFoundException('Pedido não encontrado');
       if (pedido.status !== StatusPedido.EM_ANALISE) {
-        throw conflito('transicao_invalida', 'Só pedidos em análise podem ser aceitos');
+        throw conflito(
+          'transicao_invalida',
+          'Só pedidos em análise podem ser aceitos',
+        );
       }
       await this.estoque.baixarPedido(manager, pedido);
       const precoFinalCentavos = pedido.conjuntos.reduce(
@@ -291,7 +328,10 @@ export class PedidosService {
     });
   }
 
-  async recusarPedido(id: string, corpo: RecusarPedidoDto): Promise<PedidoAcaoDto> {
+  async recusarPedido(
+    id: string,
+    corpo: RecusarPedidoDto,
+  ): Promise<PedidoAcaoDto> {
     const motivo = validarMotivo(corpo?.motivo);
 
     return this.dataSource.transaction(async (manager) => {
@@ -301,7 +341,10 @@ export class PedidosService {
       });
       if (!pedido) throw new NotFoundException('Pedido não encontrado');
       if (pedido.status !== StatusPedido.EM_ANALISE) {
-        throw conflito('transicao_invalida', 'Só pedidos em análise podem ser recusados');
+        throw conflito(
+          'transicao_invalida',
+          'Só pedidos em análise podem ser recusados',
+        );
       }
 
       pedido.status = StatusPedido.RECUSADO;
@@ -324,7 +367,10 @@ export class PedidosService {
 
       const status = PROXIMO_STATUS[pedido.status];
       if (!status) {
-        throw conflito('transicao_invalida', 'O pedido não pode avançar a partir do status atual');
+        throw conflito(
+          'transicao_invalida',
+          'O pedido não pode avançar a partir do status atual',
+        );
       }
 
       await this.alterarStatus(manager, pedido, status);
@@ -337,9 +383,13 @@ export class PedidosService {
       const pedido = await manager.findOneBy(Pedido, { id });
       if (!pedido) throw new NotFoundException('Pedido não encontrado');
       if (pedido.status !== StatusPedido.ENVIADO) {
-        throw conflito('transicao_invalida', 'Só pedidos enviados podem ser concluídos', {
-          status_atual: pedido.status,
-        });
+        throw conflito(
+          'transicao_invalida',
+          'Só pedidos enviados podem ser concluídos',
+          {
+            status_atual: pedido.status,
+          },
+        );
       }
 
       await this.alterarStatus(manager, pedido, StatusPedido.CONCLUIDO);
@@ -347,10 +397,15 @@ export class PedidosService {
     });
   }
 
-  async cancelarPedido(id: string, corpo: CancelarPedidoDto): Promise<PedidoCanceladoDto> {
+  async cancelarPedido(
+    id: string,
+    corpo: CancelarPedidoDto,
+  ): Promise<PedidoCanceladoDto> {
     const motivo = validarMotivo(corpo?.motivo);
     if (corpo?.confirmado !== true) {
-      throw new BadRequestException('Confirmação obrigatória para cancelar o pedido');
+      throw new BadRequestException(
+        'Confirmação obrigatória para cancelar o pedido',
+      );
     }
 
     return this.dataSource.transaction(async (manager) => {
@@ -359,7 +414,9 @@ export class PedidosService {
 
       const impedimento = IMPEDIMENTOS_CANCELAMENTO[pedido.status];
       if (impedimento !== null) {
-        throw conflito('transicao_invalida', impedimento, { status_atual: pedido.status });
+        throw conflito('transicao_invalida', impedimento, {
+          status_atual: pedido.status,
+        });
       }
 
       await this.alterarStatus(manager, pedido, StatusPedido.CANCELADO, motivo);
@@ -378,10 +435,20 @@ export class PedidosService {
     motivo: string | null = null,
   ): Promise<void> {
     const id = pedido.id;
-    const alteracoes = motivo === null ? { status } : { status, motivoRecusaCancelamento: motivo };
-    const { affected } = await manager.update(Pedido, { id, status: pedido.status }, alteracoes);
+    const alteracoes =
+      motivo === null
+        ? { status }
+        : { status, motivoRecusaCancelamento: motivo };
+    const { affected } = await manager.update(
+      Pedido,
+      { id, status: pedido.status },
+      alteracoes,
+    );
     if (affected !== 1) {
-      throw conflito('transicao_invalida', 'O status do pedido mudou. Consulte o pedido antes de tentar novamente');
+      throw conflito(
+        'transicao_invalida',
+        'O status do pedido mudou. Consulte o pedido antes de tentar novamente',
+      );
     }
 
     await manager.insert(HistoricoStatus, {
@@ -410,15 +477,32 @@ export class PedidosService {
       const catalogo = await this.carregarCatalogo(manager, pedido);
       this.validarPartes(pedido, catalogo);
       await this.validarData(manager, pedido.dataEntregaPrevista, diasMinimos);
-      const precos = calcularPrecoPedido(this.paraPreco(pedido, catalogo), cotacao.preco);
-      return this.gravar(manager, user, pedido, endereco, cotacao, precos, catalogo);
+      const precos = calcularPrecoPedido(
+        this.paraPreco(pedido, catalogo),
+        cotacao.preco,
+      );
+      return this.gravar(
+        manager,
+        user,
+        pedido,
+        endereco,
+        cotacao,
+        precos,
+        catalogo,
+      );
     });
   }
 
-    // A foto do corpo é dado pessoal (RNF/LEG-05): só pode ser referenciada por quem a enviou.
-  private async validarFotos(user: Usuario, pedido: PedidoValidado): Promise<void> {
+  // A foto do corpo é dado pessoal (RNF/LEG-05): só pode ser referenciada por quem a enviou.
+  private async validarFotos(
+    user: Usuario,
+    pedido: PedidoValidado,
+  ): Promise<void> {
     for (const [i, conjunto] of pedido.conjuntos.entries()) {
-      if (conjunto.fotoCliente && !(await this.fotos.caminho(user.id, conjunto.fotoCliente))) {
+      if (
+        conjunto.fotoCliente &&
+        !(await this.fotos.caminho(user.id, conjunto.fotoCliente))
+      ) {
         throw new BadRequestException(`conjuntos[${i}].foto_cliente inválido`);
       }
     }
@@ -435,7 +519,11 @@ export class PedidosService {
       relations: { pedido: { cliente: true } },
     });
     const dono = conjunto?.pedido.cliente.id;
-    if (!conjunto?.fotoCliente || !dono || (!user.isAdmin && dono !== user.id)) {
+    if (
+      !conjunto?.fotoCliente ||
+      !dono ||
+      (!user.isAdmin && dono !== user.id)
+    ) {
       throw new NotFoundException('Foto não encontrada');
     }
     // A foto fica na pasta do dono do pedido, mesmo quando quem pede é a gestora.
@@ -455,12 +543,18 @@ export class PedidosService {
 
   // Cidade e estado vêm sempre do ViaCEP: o que o cliente digitar não vale para o frete.
   // Rua e bairro também vêm dele, e só são exigidos do cliente quando o ViaCEP não os traz.
-  private async resolverEndereco(enviado: EnderecoValidado): Promise<EnderecoCompleto> {
+  private async resolverEndereco(
+    enviado: EnderecoValidado,
+  ): Promise<EnderecoCompleto> {
     const viacep = await this.cep.consultar(enviado.cep);
     const rua = viacep.logradouro ?? enviado.rua;
     const bairro = viacep.bairro ?? enviado.bairro;
-    if (!rua) throw new BadRequestException('endereco.rua obrigatório para este CEP');
-    if (!bairro) throw new BadRequestException('endereco.bairro obrigatório para este CEP');
+    if (!rua)
+      throw new BadRequestException('endereco.rua obrigatório para este CEP');
+    if (!bairro)
+      throw new BadRequestException(
+        'endereco.bairro obrigatório para este CEP',
+      );
     return {
       cep: viacep.cep,
       rua: rua.slice(0, 150),
@@ -472,7 +566,10 @@ export class PedidosService {
     };
   }
 
-  private async cotarFrete(pedido: PedidoValidado, endereco: EnderecoCompleto): Promise<CotacaoFrete> {
+  private async cotarFrete(
+    pedido: PedidoValidado,
+    endereco: EnderecoCompleto,
+  ): Promise<CotacaoFrete> {
     let cotacoes: CotacaoFrete[];
     try {
       cotacoes = await this.frete.cotar({
@@ -485,12 +582,18 @@ export class PedidosService {
       if (error instanceof HttpException) throw error;
       throw new ServiceUnavailableException('Serviço de frete indisponível');
     }
-    const cotacao = cotacoes.find((c) => c.modalidade === pedido.modalidadeFrete);
-    if (!cotacao) throw new BadRequestException('modalidade_frete não atendida para o CEP');
+    const cotacao = cotacoes.find(
+      (c) => c.modalidade === pedido.modalidadeFrete,
+    );
+    if (!cotacao)
+      throw new BadRequestException('modalidade_frete não atendida para o CEP');
     return cotacao;
   }
 
-  private async carregarCatalogo(manager: EntityManager, pedido: PedidoValidado): Promise<Catalogo> {
+  private async carregarCatalogo(
+    manager: EntityManager,
+    pedido: PedidoValidado,
+  ): Promise<Catalogo> {
     const idsModelos = new Set<string>();
     const idsTecidos = new Set<string>();
     const idsAderecos = new Set<string>();
@@ -511,7 +614,11 @@ export class PedidosService {
     });
     const aderecos = idsAderecos.size
       ? await manager.find(Adereco, {
-          where: { id: In([...idsAderecos]), excluido: false, desabilitado: false },
+          where: {
+            id: In([...idsAderecos]),
+            excluido: false,
+            desabilitado: false,
+          },
         })
       : [];
 
@@ -526,9 +633,13 @@ export class PedidosService {
       ...[...idsAderecos].filter((id) => !catalogo.aderecos.has(id)),
     ];
     if (indisponiveis.length) {
-      throw conflito('item_indisponivel', 'Modelo, tecido ou adereço indisponível', {
-        ids: indisponiveis,
-      });
+      throw conflito(
+        'item_indisponivel',
+        'Modelo, tecido ou adereço indisponível',
+        {
+          ids: indisponiveis,
+        },
+      );
     }
     return catalogo;
   }
@@ -536,30 +647,43 @@ export class PedidosService {
   private validarPartes(pedido: PedidoValidado, catalogo: Catalogo): void {
     pedido.conjuntos.forEach((c, i) => {
       if (catalogo.modelos.get(c.cima.idModelo)?.parte !== ParteModelo.CIMA) {
-        throw new BadRequestException(`conjuntos[${i}].cima.id_modelo inválido`);
+        throw new BadRequestException(
+          `conjuntos[${i}].cima.id_modelo inválido`,
+        );
       }
       if (catalogo.modelos.get(c.baixo.idModelo)?.parte !== ParteModelo.BAIXO) {
-        throw new BadRequestException(`conjuntos[${i}].baixo.id_modelo inválido`);
+        throw new BadRequestException(
+          `conjuntos[${i}].baixo.id_modelo inválido`,
+        );
       }
     });
   }
 
   // "Hoje" é a data do banco (CURRENT_DATE), como combinado.
-  private async validarData(manager: EntityManager, data: string, diasMinimos: number): Promise<void> {
+  private async validarData(
+    manager: EntityManager,
+    data: string,
+    diasMinimos: number,
+  ): Promise<void> {
     const linhas: Array<{ minima: string }> = await manager.query(
       `SELECT to_char(CURRENT_DATE + $1::int, 'YYYY-MM-DD') AS minima`,
       [diasMinimos],
     );
     const { minima } = linhas[0];
     if (data < minima) {
-      throw new BadRequestException(`data_entrega_prevista anterior ao mínimo (${minima})`);
+      throw new BadRequestException(
+        `data_entrega_prevista anterior ao mínimo (${minima})`,
+      );
     }
     if ((await manager.count(AgendaOcupado, { where: { data } })) > 0) {
       throw conflito('data_indisponivel', 'Data indisponível');
     }
   }
 
-  private paraPreco(pedido: PedidoValidado, catalogo: Catalogo): ConjuntoParaPreco[] {
+  private paraPreco(
+    pedido: PedidoValidado,
+    catalogo: Catalogo,
+  ): ConjuntoParaPreco[] {
     return pedido.conjuntos.map((c) => {
       const cima = catalogo.modelos.get(c.cima.idModelo)!;
       const baixo = catalogo.modelos.get(c.baixo.idModelo)!;
@@ -645,7 +769,8 @@ export class PedidosService {
     });
 
     const numPedido =
-      salvo.numPedido ?? (await manager.findOneByOrFail(Pedido, { id: salvo.id })).numPedido;
+      salvo.numPedido ??
+      (await manager.findOneByOrFail(Pedido, { id: salvo.id })).numPedido;
     return {
       id: salvo.id,
       num_pedido: numPedido,

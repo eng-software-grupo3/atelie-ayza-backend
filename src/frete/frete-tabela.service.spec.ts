@@ -4,7 +4,12 @@ import { TABELA_FRETE } from './frete.config.js';
 import { FreteTabelaService } from './frete-tabela.service.js';
 
 const service = new FreteTabelaService();
-const destino = (cidade: string, estado: string) => ({ cep: '64800000', cidade, estado, conjuntos: 1 });
+const destino = (cidade: string, estado: string) => ({
+  cep: '64800000',
+  cidade,
+  estado,
+  conjuntos: 1,
+});
 
 describe('FreteTabelaService', () => {
   it('Floriano: só a modalidade padrão, grátis', async () => {

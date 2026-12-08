@@ -183,7 +183,8 @@ async function main(): Promise<void> {
 
     // Adereços fictícios
     const aderecosDir =
-      process.env.ADERECOS_UPLOAD_DIR || join(process.cwd(), 'uploads/aderecos');
+      process.env.ADERECOS_UPLOAD_DIR ||
+      join(process.cwd(), 'uploads/aderecos');
     const aderecos: Array<[string, number, number, number]> = [
       ['Pérola', 50, 2, 10],
       ['Strass', 80, 1.5, 15],

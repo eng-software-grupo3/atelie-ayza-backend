@@ -7,6 +7,11 @@ export class PatchAderecoMultipartDto {
   @ApiPropertyOptional({ type: 'string', format: 'binary' })
   foto?: string;
 
-  @ApiPropertyOptional({ type: Number, minimum: 0, maximum: 99999999.99, multipleOf: 0.01 })
+  @ApiPropertyOptional({
+    type: Number,
+    minimum: 0,
+    maximum: 99999999.99,
+    multipleOf: 0.01,
+  })
   preco?: number;
 }

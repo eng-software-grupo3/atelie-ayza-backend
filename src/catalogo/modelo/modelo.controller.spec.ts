@@ -1,4 +1,3 @@
-
 import 'reflect-metadata';
 
 import {
@@ -7,19 +6,9 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import {
-  DocumentBuilder,
-  SwaggerModule,
-} from '@nestjs/swagger';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import request from 'supertest';
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AuthService } from '../../auth/auth.service.js';
 import { ModeloController } from './modelo.controller.js';
@@ -46,14 +35,16 @@ describe('modelo HTTP API', () => {
     list: vi.fn(async (admin = true) =>
       admin
         ? [record]
-        : [{
-            id: record.id,
-            nome: record.nome,
-            parte: record.parte,
-            valor: record.valor,
-            metragem_media_m: record.metragem_media_m,
-            svg_url: record.svg_url,
-          }],
+        : [
+            {
+              id: record.id,
+              nome: record.nome,
+              parte: record.parte,
+              valor: record.valor,
+              metragem_media_m: record.metragem_media_m,
+              svg_url: record.svg_url,
+            },
+          ],
     ),
 
     get: vi.fn(async () => record),
@@ -70,10 +61,7 @@ describe('modelo HTTP API', () => {
     vi.clearAllMocks();
 
     const module = await Test.createTestingModule({
-      controllers: [
-        ModeloController,
-        ModelosPublicController,
-      ],
+      controllers: [ModeloController, ModelosPublicController],
       providers: [
         {
           provide: ModeloService,
@@ -106,9 +94,7 @@ describe('modelo HTTP API', () => {
   });
 
   it('protects management routes with authentication and admin authorization', async () => {
-    await request(app.getHttpServer())
-      .get('/api/gestao/modelos')
-      .expect(401);
+    await request(app.getHttpServer()).get('/api/gestao/modelos').expect(401);
 
     await request(app.getHttpServer())
       .get('/api/gestao/modelos')
@@ -203,10 +189,7 @@ describe('modelo HTTP API', () => {
         expect(body).toHaveProperty('habilitado', false);
       });
 
-    expect(service.setHabilitado).toHaveBeenCalledWith(
-      ID,
-      false,
-    );
+    expect(service.setHabilitado).toHaveBeenCalledWith(ID, false);
   });
 
   it('keeps public route unguarded and returns only public fields', async () => {
@@ -252,9 +235,7 @@ describe('modelo HTTP API', () => {
   it('documents request bodies, responses and public schema in Swagger', async () => {
     const document = SwaggerModule.createDocument(
       app,
-      new DocumentBuilder()
-        .addBearerAuth()
-        .build(),
+      new DocumentBuilder().addBearerAuth().build(),
     );
 
     const paths: any = document.paths;
@@ -263,13 +244,11 @@ describe('modelo HTTP API', () => {
     const management = paths['/api/gestao/modelos']!;
     const post = management.post!;
 
-    expect(
-      post.requestBody.content['application/json'].schema.$ref,
-    ).toContain('CreateModeloDto');
+    expect(post.requestBody.content['application/json'].schema.$ref).toContain(
+      'CreateModeloDto',
+    );
 
-    expect(
-      Object.keys(components.CreateModeloDto.properties),
-    ).toEqual([
+    expect(Object.keys(components.CreateModeloDto.properties)).toEqual([
       'nome',
       'parte',
       'valor',
@@ -277,16 +256,8 @@ describe('modelo HTTP API', () => {
       'svg_url',
     ]);
 
-    expect(
-      Object.keys(post.responses),
-    ).toEqual(
-      expect.arrayContaining([
-        '201',
-        '400',
-        '401',
-        '403',
-        '404',
-      ]),
+    expect(Object.keys(post.responses)).toEqual(
+      expect.arrayContaining(['201', '400', '401', '403', '404']),
     );
 
     const detail = paths['/api/gestao/modelos/{id}']!;
@@ -299,21 +270,17 @@ describe('modelo HTTP API', () => {
       detail.patch.requestBody.content['application/json'].schema.$ref,
     ).toContain('PatchModeloDto');
 
-    const habilitado = paths[
-      '/api/gestao/modelos/{id}/habilitado'
-    ]!.patch;
+    const habilitado = paths['/api/gestao/modelos/{id}/habilitado']!.patch;
 
     expect(
       habilitado.requestBody.content['application/json'].schema.$ref,
     ).toContain('SetModeloHabilitadoDto');
 
-    expect(
-      components.SetModeloHabilitadoDto.properties,
-    ).toHaveProperty('habilitado');
+    expect(components.SetModeloHabilitadoDto.properties).toHaveProperty(
+      'habilitado',
+    );
 
-    expect(
-      Object.keys(components.ModeloManagementDto.properties),
-    ).toEqual([
+    expect(Object.keys(components.ModeloManagementDto.properties)).toEqual([
       'id',
       'nome',
       'parte',
@@ -329,9 +296,7 @@ describe('modelo HTTP API', () => {
     expect(publicRoute.responses).toHaveProperty('200');
     expect(publicRoute.security).toBeUndefined();
 
-    expect(
-      Object.keys(components.ModeloPublicDto.properties),
-    ).toEqual([
+    expect(Object.keys(components.ModeloPublicDto.properties)).toEqual([
       'id',
       'nome',
       'parte',

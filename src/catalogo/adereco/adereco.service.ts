@@ -26,7 +26,9 @@ const MANAGED_PHOTO_PATH =
 export type AderecoUpload = { buffer: Buffer; size: number };
 
 function errorDetails(error: unknown): string {
-  return error instanceof Error ? error.stack ?? error.message : String(error);
+  return error instanceof Error
+    ? (error.stack ?? error.message)
+    : String(error);
 }
 
 function errorCode(error: unknown): string | undefined {
@@ -52,9 +54,7 @@ function detectedType(buffer: Buffer): string | undefined {
   }
   if (
     buffer.length >= 8 &&
-    buffer
-      .subarray(0, 8)
-      .equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
+    buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
   ) {
     return 'png';
   }
@@ -86,7 +86,11 @@ function quantity(value: unknown): number {
     throw new BadRequestException('quantidade inválida');
   }
   const result = Number(value);
-  if (!Number.isSafeInteger(result) || result > 2147483647 || result < -2147483648) {
+  if (
+    !Number.isSafeInteger(result) ||
+    result > 2147483647 ||
+    result < -2147483648
+  ) {
     throw new BadRequestException('quantidade inválida');
   }
   return result;
@@ -110,9 +114,7 @@ export class AderecoService {
     }
     const extension = detectedType(file.buffer);
     if (!extension) {
-      throw new UnsupportedMediaTypeException(
-        'Foto deve ser JPG, PNG ou WebP',
-      );
+      throw new UnsupportedMediaTypeException('Foto deve ser JPG, PNG ou WebP');
     }
     const filename = `${randomUUID()}.${extension}`;
     try {

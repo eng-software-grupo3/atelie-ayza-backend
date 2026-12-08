@@ -17,7 +17,13 @@ describe('PedidosAdminController', () => {
   const controller = new PedidosAdminController(service as never);
 
   it('delega a listagem com status e paginacao', async () => {
-    const pagina = { dados: [], pagina: 2, limite: 5, total: 0, total_paginas: 0 };
+    const pagina = {
+      dados: [],
+      pagina: 2,
+      limite: 5,
+      total: 0,
+      total_paginas: 0,
+    };
     const query = new PedidoGestaoQueryDto();
     query.status = 'em_analise';
     query.pagina = 2;
@@ -72,7 +78,11 @@ describe('PedidosAdminController', () => {
 
   it('delega o cancelamento com motivo e confirmação', async () => {
     const body = { motivo: 'Solicitação da cliente', confirmado: true };
-    const acao = { id: 'pedido-1', status: 'cancelado', mensagemWhatsApp: 'Pedido cancelado' };
+    const acao = {
+      id: 'pedido-1',
+      status: 'cancelado',
+      mensagemWhatsApp: 'Pedido cancelado',
+    };
     service.cancelarPedido.mockResolvedValue(acao);
 
     await expect(controller.cancelar('pedido-1', body)).resolves.toBe(acao);
@@ -80,7 +90,10 @@ describe('PedidosAdminController', () => {
   });
 
   it('exige JWT e AdminGuard', () => {
-    const guards = Reflect.getMetadata('__guards__', PedidosAdminController) as unknown[];
+    const guards = Reflect.getMetadata(
+      '__guards__',
+      PedidosAdminController,
+    ) as unknown[];
     expect(guards).toContain(JwtAuthGuard);
     expect(guards).toContain(AdminGuard);
   });
@@ -93,6 +106,8 @@ describe('PedidosAdminController', () => {
       }),
     };
 
-    expect(() => guard.canActivate(context as never)).toThrow(ForbiddenException);
+    expect(() => guard.canActivate(context as never)).toThrow(
+      ForbiddenException,
+    );
   });
 });

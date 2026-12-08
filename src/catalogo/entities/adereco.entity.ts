@@ -16,7 +16,12 @@ export class Adereco {
   @Column({ type: 'int', default: 0 })
   quantidade!: number;
 
-  @Column({ type: 'numeric', precision: 10, scale: 2, transformer: decimalTransformer })
+  @Column({
+    type: 'numeric',
+    precision: 10,
+    scale: 2,
+    transformer: decimalTransformer,
+  })
   preco!: number;
 
   @Column({ name: 'estoque_minimo', type: 'int', default: 0 })

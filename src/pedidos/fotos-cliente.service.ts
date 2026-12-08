@@ -17,12 +17,28 @@ export type FotoUpload = { buffer: Buffer; size: number };
 // o que também impede path traversal (../ não casa com esta expressão).
 export const NOME_FOTO =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp)$/;
-const ID_USUARIO = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const ID_USUARIO =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function tipoDetectado(buffer: Buffer): 'jpg' | 'png' | 'webp' | undefined {
-  if (buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) return 'jpg';
-  if (buffer.length >= 8 && buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) return 'png';
-  if (buffer.length >= 12 && buffer.toString('ascii', 0, 4) === 'RIFF' && buffer.toString('ascii', 8, 12) === 'WEBP') return 'webp';
+  if (
+    buffer.length >= 3 &&
+    buffer[0] === 0xff &&
+    buffer[1] === 0xd8 &&
+    buffer[2] === 0xff
+  )
+    return 'jpg';
+  if (
+    buffer.length >= 8 &&
+    buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
+  )
+    return 'png';
+  if (
+    buffer.length >= 12 &&
+    buffer.toString('ascii', 0, 4) === 'RIFF' &&
+    buffer.toString('ascii', 8, 12) === 'WEBP'
+  )
+    return 'webp';
   return undefined;
 }
 
@@ -39,7 +55,10 @@ export class FotosClienteService {
   private readonly logger = new Logger(FotosClienteService.name);
 
   private raiz(): string {
-    return process.env.FOTOS_CLIENTE_DIR || join(process.cwd(), 'storage/fotos-clientes');
+    return (
+      process.env.FOTOS_CLIENTE_DIR ||
+      join(process.cwd(), 'storage/fotos-clientes')
+    );
   }
 
   private pasta(idUsuario: string): string {
@@ -49,11 +68,15 @@ export class FotosClienteService {
 
   async salvar(idUsuario: string, arquivo?: FotoUpload): Promise<string> {
     if (!arquivo) throw new BadRequestException('foto obrigatória');
-    if (arquivo.size > MAX_FOTO_BYTES || arquivo.buffer.length > MAX_FOTO_BYTES) {
+    if (
+      arquivo.size > MAX_FOTO_BYTES ||
+      arquivo.buffer.length > MAX_FOTO_BYTES
+    ) {
       throw new PayloadTooLargeException();
     }
     const extensao = tipoDetectado(arquivo.buffer);
-    if (!extensao) throw new UnsupportedMediaTypeException('Foto deve ser JPG, PNG ou WebP');
+    if (!extensao)
+      throw new UnsupportedMediaTypeException('Foto deve ser JPG, PNG ou WebP');
 
     const nome = `${randomUUID()}.${extensao}`;
     const pasta = this.pasta(idUsuario);
@@ -61,7 +84,9 @@ export class FotosClienteService {
       await mkdir(pasta, { recursive: true });
       await writeFile(join(pasta, nome), arquivo.buffer, { flag: 'wx' });
     } catch (erro) {
-      this.logger.error(`Falha ao salvar a foto do cliente: ${(erro as Error).message}`);
+      this.logger.error(
+        `Falha ao salvar a foto do cliente: ${(erro as Error).message}`,
+      );
       throw new InternalServerErrorException('Falha ao salvar foto');
     }
     return nome;

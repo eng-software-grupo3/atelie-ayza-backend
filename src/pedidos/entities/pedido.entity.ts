@@ -20,9 +20,12 @@ import { ModalidadeFrete, StatusPedido } from './enums.js';
 
 export { ModalidadeFrete, StatusPedido };
 
-
-
-const dec = { type: 'numeric', precision: 10, scale: 2, transformer: decimalTransformer } as const;
+const dec = {
+  type: 'numeric',
+  precision: 10,
+  scale: 2,
+  transformer: decimalTransformer,
+} as const;
 
 @Entity('pedido')
 @Check('"preco_estimado" >= 0')
@@ -43,7 +46,12 @@ export class Pedido {
   @JoinColumn({ name: 'id_endereco' })
   endereco!: Endereco;
 
-  @Column({ type: 'enum', enum: StatusPedido, enumName: 'enum_status', default: StatusPedido.EM_ANALISE })
+  @Column({
+    type: 'enum',
+    enum: StatusPedido,
+    enumName: 'enum_status',
+    default: StatusPedido.EM_ANALISE,
+  })
   status!: StatusPedido;
 
   @Column({ name: 'data_entrega_prevista', type: 'date' })
@@ -55,7 +63,12 @@ export class Pedido {
   @Column({ name: 'preco_estimado', ...dec })
   precoEstimado!: number;
 
-  @Column({ name: 'modalidade_frete', type: 'enum', enum: ModalidadeFrete, enumName: 'enum_entrega' })
+  @Column({
+    name: 'modalidade_frete',
+    type: 'enum',
+    enum: ModalidadeFrete,
+    enumName: 'enum_entrega',
+  })
   modalidadeFrete!: ModalidadeFrete;
 
   @Column({ name: 'preco_frete', ...dec })

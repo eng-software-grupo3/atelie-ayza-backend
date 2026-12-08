@@ -37,7 +37,10 @@ export class FreteCotacaoService {
     private readonly frete: FreteService,
   ) {}
 
-  async cotar(cepInformado: unknown, conjuntosInformado: unknown): Promise<CotacaoCep> {
+  async cotar(
+    cepInformado: unknown,
+    conjuntosInformado: unknown,
+  ): Promise<CotacaoCep> {
     // Valida antes de qualquer chamada externa.
     const conjuntos = quantidadeDeConjuntos(conjuntosInformado);
     const endereco = await this.cep.consultar(cepInformado);
@@ -55,7 +58,9 @@ export class FreteCotacaoService {
       throw new ServiceUnavailableException('Serviço de frete indisponível');
     }
     if (modalidades.length === 0) {
-      throw new BadRequestException('Nenhuma modalidade de frete atendida para o CEP');
+      throw new BadRequestException(
+        'Nenhuma modalidade de frete atendida para o CEP',
+      );
     }
 
     return {

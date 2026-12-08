@@ -1,8 +1,15 @@
-import { Column, Entity, JoinColumn, ManyToOne, OneToMany, PrimaryGeneratedColumn, type Relation } from 'typeorm';
+import {
+  Column,
+  Entity,
+  JoinColumn,
+  ManyToOne,
+  OneToMany,
+  PrimaryGeneratedColumn,
+  type Relation,
+} from 'typeorm';
 import { Modelo } from '../../catalogo/entities/modelo.entity.js';
 import { AderecoPeca } from './adereco-peca.entity.js';
 import { Tamanho } from './enums.js';
-
 
 @Entity('peca')
 export class Peca {
