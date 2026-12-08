@@ -363,6 +363,7 @@ export class PedidosService {
       }
 
       await this.alterarStatus(manager, pedido, StatusPedido.CANCELADO, motivo);
+      await this.estoque.devolverPedido(manager, pedido);
       return {
         ...acaoPedido(pedido),
         mensagemWhatsApp: `Olá! O pedido nº ${pedido.numPedido} foi cancelado. Motivo: ${motivo}`,
