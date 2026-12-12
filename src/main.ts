@@ -14,6 +14,7 @@ function corsOrigin(): boolean | string[] {
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  app.set('trust proxy', 1);
   configureAderecoStaticAssets(app);
   configureTecidoStaticAssets(app);
   app.enableCors({
